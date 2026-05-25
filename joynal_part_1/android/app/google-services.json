@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "991172288230",
+    "project_id": "joynal-36fff",
+    "storage_bucket": "joynal-36fff.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:991172288230:android:b8b74d588a71ac5872e527",
+        "android_client_info": {
+          "package_name": "com.example.joynal_part_1"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAq5_BA64cG0GhtneHwi1to4VXHMeOC2YU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:991172288230:android:a1e388493baee14e72e527",
+        "android_client_info": {
+          "package_name": "com.motubucs.JOYNAL"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAq5_BA64cG0GhtneHwi1to4VXHMeOC2YU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

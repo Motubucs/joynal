@@ -1,0 +1,109 @@
+# Sprint: PFP Upload + Journal Module + Admin Roles
+
+Three distinct feature areas are covered in this plan.
+
+---
+
+## 1. Profile Picture via Firebase Storage
+
+### Dependencies to add
+- `firebase_storage: ^12.x` — for uploading to Storage
+- `image_picker: ^1.x` — for picking images from gallery/camera
+
+### [MODIFY] `lib/controllers/profile_controller.dart`
+- Add `uploadProfilePicture(File imageFile)` method that:
+  1. Uploads `imageFile` to `gs://joynal-36fff.appspot.com/pfp/{uid}.jpg`
+  2. Gets the download URL and calls `updateProfile(profileImageUrl: url)`.
+
+### [MODIFY] `lib/models/user_model.dart`
+- Add `profileImageUrl` field (already defined in the model file, just needs `fromFirestore` mapping).
+
+### [MODIFY] `lib/views/profile/profile_page.dart`
+- Replace the initials `CircleAvatar` with a real `Image.network(profileImageUrl)` if a URL exists.
+- Wire the camera badge button to open an `ImagePicker` dialog, then call the upload controller method.
+
+---
+
+## 2. Journal Module
+
+### Architecture
+
+```
+lib/
+  models/
+    journal_model.dart        [NEW] - JournalEntry with elements list
+    journal_element.dart      [NEW] - JournalElement (text/image/drawing)
+  controllers/
+    journal_controller.dart   [NEW] - Firestore CRUD + Storage upload for images
+  views/
+    journal/
+      journal_empty_canvas.dart   [NEW] - "Tap to edit" gate page
+      journal_canvas_page.dart    [NEW] - The main freestyle editor
+      widgets/
+        text_element_widget.dart   [NEW] - Draggable text widget
+        image_element_widget.dart  [NEW] - Draggable image widget
+        drawing_canvas_widget.dart [NEW] - Custom painting layer (Pen tool)
+```
+
+### Data Model (`journal_model.dart`)
+- `JournalEntry`: `id`, `userId`, `date`, `title`, `elements` (List of JournalElement), `createdAt`, `updatedAt`.
+- `JournalElement`: `type` (enum: `text`, `image`, `drawing`), `content` (String - text, image URL, or base64 SVG path data), `x`, `y`, `width`, `height`.
+
+### Firestore Structure
+```
+journals/{journalId}/
+  userId, date, title, elements: [...], createdAt, updatedAt
+```
+
+### `journal_empty_canvas.dart`
+- Displayed first when user navigates to a journal date.
+- Shows a minimalist page with a centered prompt: *"Tap anywhere to open your journal..."*
+- Tapping anywhere navigates to `JournalCanvasPage`.
+
+### `journal_canvas_page.dart` — the full editor
+- A `Stack` where elements are layered and free-positioned.
+- **Toolbar at bottom**: Text tool, Image tool, Pen tool.
+- **Text tool**: shows a dialog to type text, creates a draggable text element on canvas.
+- **Image tool**: uses `image_picker`, uploads to Storage, renders a draggable image element.
+- **Pen tool**: activates a custom `CustomPainter` overlay for freehand drawing; saves the stroke list on deactivate.
+- **Save/Back**: auto-saves to Firestore via `journal_controller.dart`.
+
+### Navigation Integration
+- **Dashboard**: Add a "✍️ Journal" `BottomNavigationBarItem` (index 2) that opens today's empty canvas.
+- **Calendar**: When a user presses a date, show an option card: *"Create Journal Instead"* — tapping it opens `JournalEmptyCanvas` for that date.
+
+---
+
+## 3. Admin Role Management
+
+### Firestore Rule Structure
+The `users/{uid}` document will gain an `isAdmin` boolean field.
+
+### `lib/services/admin_service.dart` [NEW]
+- `setAdmin(String uid, bool isAdmin)` — sets the `isAdmin` flag (only callable server-side ideally, but for now from the app with existing admin privileges).
+- `isCurrentUserAdmin()` — checks the current user's Firestore document for `isAdmin: true`.
+
+### Admin Panel (stretch goal for now)
+You asked how to grant/revoke admin roles — I will document the two methods:
+1. **Via Firebase Console**: Navigate to `Firestore > users > {userId}` and manually add `isAdmin: true`.
+2. **Via the app** (once admin panel is built): A special screen visible only to admins showing a list of users with a toggle.
+
+---
+
+## Open Questions
+
+> [!IMPORTANT]
+> **Journal Drawing Persistence**: Saving pen strokes as canvas paths is complex. I plan to save them as a list of point coordinates (JSON). On the first version, a saved drawing will reload visually. Is this acceptable, or do you want drawing-save to be deferred to a later iteration?
+
+> [!IMPORTANT]
+> **Journal Date Entry Point from Calendar**: Currently CalendarPage shows event details when a date is pressed. Should a journal entry exist *alongside* events for the same date, or should there be a choice popup? I'll build a choice popup: *"Add Event"* vs *"Open Journal"*.
+
+> [!IMPORTANT]
+> **Admin Panel UI**: Should the admin be able to see/manage ALL users from inside the app now, or is managing via Firebase Console sufficient for this phase?
+
+## Verification Plan
+1. Confirm PFP image uploads appear in Firebase Storage and persist across sessions.
+2. Confirm `JournalEntry` documents are created correctly in Firestore.
+3. Test the 3-tool editor (text, image, pen) and re-opening saved entries.
+4. Verify the new Journal tab on the bottom nav and Calendar entry point both work.
+5. Confirm `isAdmin` flag changes are reflected by `admin_service.dart` correctly.

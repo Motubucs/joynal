@@ -1,0 +1,1766 @@
+--- Page 1 ---
+ 
+ 
+ 
+JOYNAL  Personalized  Calendar  Journaling  System  For Improving  Productivity  
+ 
+JOYNAL  Personalized  Calendar  Journaling  System  For Improving  Productivity  
+ 
+JOYNAL  Personalized  Calendar  Journaling  System  For Improving  Productivity  
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+MUSTAFA  TARIG ABDELWAHID  
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+UNIVERSITI  TEKNOLOGI  MALAYSIA  
+
+--- Page 2 ---
+ 
+
+--- Page 3 ---
+PSZ 19:16  (Pind.  1/13) 
+UNIVERSITI  TEKNOLOGI  MALAYSIA  
+ 
+ 
+DECLARATION  OF THESIS  / UNDERGRADUATE  PROJECT  REPORT  AND 
+COPYRIGHT  
+Author’s full name  : Mustafa  Tarig  Abdelwahid  Ali Date 
+of Birth  : 01/07/2004  
+Title : JOYNAL:  Personalized  Calendar  Journaling  System  For Improving  
+Productivity  
+ 
+ 
+Academic  Session  : SECJ  Year:  3 
+ 
+I declare  that this thesis  is classified  as: 
+ 
+ CONFIDENTIAL  (Contains  confidential  information  under  the Official  Secret  
+Act 1972)*  
+ 
+ RESTRICTED  (Contains  restricted  information  as specified  by the 
+organization  where  research  was done)*  
+ OPEN  ACCESS  I agree  that my thesis  to be published  as online open access 
+(full text) 
+ 
+1. I acknowledged that  Universiti  Teknologi Malaysia  reserves  the right as follows:  
+a. The thesis  is the property  of Universiti  Teknologi  Malaysia  
+b. The Library  of Universiti  Teknologi  Malaysia  has the right to make copies  for the 
+purpose  of research  only.  
+c. The Library  has the right to make  copies  of the thesis  for academic exchange.  
+ 
+ 
+ 
+  Certified by:  
+SIGNATURE  OF STUDENT   SIGNATURE  OF SUPERVISOR  
+ 202210M10348    
+  DR.RUHAIDAH  BINTI  SAMSUDIN   
+MATRIX  NUMBER   NAME  OF SUPERVISOR  
+ 
+ 
+NOTES  : If the thesis  is CONFIDENTIAL  or RESTRICTED,  please  attach  with the  letter from the organization  
+with period  and reasons  for confidentiality  or restriction  
+
+
+--- Page 4 ---
+ 
+
+--- Page 5 ---
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+“I hereby declare that we have read this thesis and in my 
+opinion  this thesis  is sufficient  in term of scope  and quality  for the 
+award  of the degree of Bachelor  of Computer  Science (Software  Engineering)”  
+ 
+ 
+ 
+ 
+ 
+ 
+Signature  :    
+Name of  Supervisor  : RUHAIDAH  BINTI  SAMSUDIN  
+Date : 15 MAY 2025  
+
+--- Page 6 ---
+ 
+
+--- Page 7 ---
+JOYNAL  
+Personalized  Calendar  Journaling  System  For Improving  Productivity  
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+MUSTAFA TARIG ABDELWAHID ALI  
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+A thesis submitted in fulfilment of the 
+requirements  for the award  of the degree  of 
+Bachelor  of Computer  Science  (Software Engineering ) 
+ 
+ 
+ 
+Faculty of Computing 
+Universiti  Teknologi  Malaysia  
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+MAY  2025  
+
+--- Page 8 ---
+ii  DECLARATION  
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+I declare that this thesis entitled “JOYNAL:  Personalized  Calendar  Journaling  System  
+For Improving  Productivity ” is the result  of my own research  except  as cited  in the 
+references.  The thesis has  not been  accepted  for any degree  and is  not concurrently  
+submitted  in candidature of any other degree.  
+ 
+ 
+ 
+ 
+ 
+ 
+Signature  : ....................................................  
+Name  : Mustafa  Tarig Abdelwahid  
+Date : 5 MAY 2025  
+
+
+--- Page 9 ---
+iii  DEDICATION  
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+This thesis is dedicated to my family back in Sudan. Who taught me how  to 
+be a creative  person  and to express  myself  through  mediums  that captivate  the senses  
+in ways like no  other.  
+
+--- Page 10 ---
+iv  ACKNOWLEDGEMENT  
+ 
+ 
+ 
+Thank you to my supervisor, Dr. Ruhaidah  Binti Samsudin, first and foremost for her 
+patience, guidance, and support throughout the project. Her expertise in software 
+engineering and constructive criticism enabled JOYNAL to go from conception to 
+reality. I would also like to extend my thanks to t he Faculty of Computing, Universiti 
+Teknologi Malaysia (UTM) for the facilities and the environment in which this 
+research was conducted. My sincere appreciation to the PSM1 committee members for 
+the development and proposal stage feedback and proposals. T o the young adults and 
+students who took part in the surveys and interviews, your passion and feedback 
+concerning JOYNAL drove its creation. Your contribution of sharing with me your 
+productivity and creativity issues made this project feasible. My heartfe lt gratitude to 
+my family, especially my parents, for their constant support and encouragement 
+through thick and thin. My friends and co -workers —your brainstorming sessions at 
+midnight, coding companion until the early hours of the morning, and moral suppo rt 
+helped propel me through this journey.  
+
+--- Page 11 ---
+v  ABSTRACT  
+ 
+ 
+Effective time use continues to be a huge issue among university students and young 
+adults in general, especially because the planning and scheduling tools available are often 
+not very creative or customizable With an understanding of the distinction betwe en work 
+productivity and personal creativity, this project presents JOYNAL —a mobile app which 
+radically reimagines time management through the integration of accessible scheduling 
+and personalized journaling. JOYNAL enables its users not only to schedule w hat they 
+are doing but also to explore their emotions and thoughts in a personal and lovely manner 
+that honors their uniqueness. With a reconfigurable user interface calendar, a personal 
+journaling palette with multimedia enrichment, and timely reminders, users can create a 
+more expressive and engaged planning process that best suits their individual style. Built 
+on Flutter and Firebase, JOYNAL is cross -platform and synchronizes in real -time with 
+security and scalability being top priorities. Development fo llowed the Agile 
+methodology, considering constant feedback from the students and young adults 
+interviewed. All respondents complained about the stiffness of existing scheduling apps 
+and stressed the importance of tools that catch structure and self -expres sion. JOYNAL 
+will adopt AI -fitted features in the future, such as intelligent journal questions and tailored 
+productivity advice, further aligning the app with users' individual agendas and habits. 
+This study contributes to human -computer interaction as a discipline by showing that 
+digital tools, when thoughtfully designed and personalized, can significantly improve user 
+engagement and management of time. JOYNAL is an exemplar of value for future 
+productivity tools that are themselves equally interested in expressiveness and efficiency .
+
+--- Page 12 ---
+vi  ABSTRAK  
+ 
+ 
+ 
+Penggunaan masa yang berkesan terus menjadi isu utama dalam kalangan pelajar 
+universiti dan golongan muda secara umum, terutamanya kerana alat perancangan dan 
+penjadualan yang tersedia sering kali kurang bersifat kreatif dan tidak dapat 
+disesuaikan mengikut keperluan individu. Dengan pemahaman terhadap perbezaan 
+antara produktiviti kerja dan kreativiti peribadi, projek ini  memperkenalkan 
+JOYNAL —sebuah aplikasi mudah alih yang mentakrif semula pengurusan masa 
+secara radikal melalui integrasi penjadualan yang mudah diakses dan penulisan jurnal 
+yang diperibadikan. JOYNAL membolehkan penggunanya bukan sahaja 
+menjadualkan aktivi ti harian, malah meneroka emosi dan pemikiran mereka secara 
+peribadi dan indah yang meraikan keunikan diri. Dengan antara muka kalendar yang 
+boleh dikonfigurasi semula, palet jurnal peribadi yang diperkaya dengan media 
+pelbagai, serta pemberitahuan yang di hantar tepat pada masanya, pengguna dapat 
+membina proses perancangan yang lebih ekspresif dan bermakna yang selari dengan 
+gaya individu mereka. Dibina menggunakan Flutter dan Firebase, JOYNAL 
+menyokong penggunaan merentas platform serta penyegerakan masa n yata dengan 
+keutamaan terhadap keselamatan dan kebolehskalaan. Pembangunan aplikasi ini 
+mengikuti metodologi Agile, dengan mengambil kira maklum balas berterusan 
+daripada pelajar dan golongan muda yang ditemu bual. Semua responden 
+menyuarakan ketidakpuasan  terhadap kekakuan aplikasi penjadualan sedia ada dan 
+menekankan keperluan terhadap alat yang menggabungkan struktur dengan ekspresi 
+diri. Pada masa hadapan, JOYNAL akan mengintegrasikan ciri berasaskan AI seperti 
+soalan jurnal pintar dan saranan produktiv iti yang diperibadikan, bagi memastikan 
+aplikasi ini terus sejajar dengan agenda dan tabiat unik pengguna. Kajian ini 
+menyumbang kepada bidang interaksi manusia -komputer dengan menunjukkan 
+bahawa alat digital, apabila direka bentuk dengan teliti dan mengut amakan 
+pemperibadian, mampu meningkatkan penglibatan pengguna dan kecekapan dalam 
+pengurusan masa. JOYNAL menjadi contoh bernilai bagi alat produktiviti masa depan 
+yang menggabungkan ekspresi dan keberkesanan secara seimbang.  
+ 
+ 
+ 
+ 
+
+--- Page 13 ---
+vii  TABLE  OF CONTENTS  
+ 
+ 
+ 
+ 
+TITLE  PAGE  
+ 
+ 
+ 
+DECLARATION                                                                                  ii 
+DEDICATION                                                                                      iii 
+ACKNOWLEDGEMENT                                                                     iv 
+ABSTRACT                                                                                            v 
+ABSTRAK                                                                                            vi 
+TABLE OF CONTENTS                                                                     vii 
+LIST OF TABLES                                                                                x 
+LIST OF FIGURES                                                                              xi 
+LIST OF ABBREVIATIONS                                                             xii 
+LIST OF SYMBOLS                                                                           xiii 
+LIST OF APPENDICES                                                                   xiv 
+ 
+CHAPTER 1  INTRODUCTION    15 
+1.1 Introduction    15 
+1.2 Problem Background    15 
+1.3 Project Aim    16 
+1.4 Project Objectives    16 
+1.5 Project Scope    17 
+1.6 Project Importance    18 
+
+--- Page 14 ---
+viii  1.7 Report Organization    18 
+CHAPTER 2  LITERATURE REVIEW    19 
+2.1 Introduction    19 
+2.2 Case Study                                     19 
+ 
+2.2.1  Manual Operation     22  
+2.3    Current System Analysis    22 
+   
+  
+2.4 Comparison between existing systems  24 
+2.5 Literature Review of Technology Used  27 
+2.6 Chapter Summary  29 
+CHAPTER 3  SYSTEM DEVELOPMENT METHODOLOGY  30 
+3.1 Introduction  30 
+3.2 Methodology Choice and Justification  30 
+3.3 Phases of the Chosen Methodology  31 
+3.4 Technology Used Description  32 
+3.5 System Requirement Analysis  33 
+3.6 Chapter Summary  33 
+CHAPTER 4  REQUIREMENT ANALYSIS AND DESIGN  34 
+4.1 Introduction  34 
+4.2 Requirement Analysis  
+4.2.1.1 Use Case Diagram  
+4.2.1.2 Actor Description  
+4.2.1.3 Module Description  
+4.2.1.4 Sequence Diagram  
+4.2.1.5 Activity Diagram  34 
+35 
+36 
+36 
+41 
+42 
+4.3 Project Design  43 
+4.4 Database Design  44 
+
+--- Page 15 ---
+ix  4.5 Interface Design  45 
+4.6 Chapter Summary  
+4.7     Software Requirements Table  47 
+48 
+ 
+CHAPTER 5  CONCLUSION  51 
+5.1 Introduction  51 
+5.2 Synopsis of Project Vision  51 
+5.3 
+5.4 
+5.5 Limitations of the Current Project Scope  
+Future Development Suggestions  
+Closing Statement  52 
+52 
+53 
+  
+REFERENCES         54 
+APPENDIX A         55 
+APPENDIX B         56 
+  APPENDIX C         58 
+  
+
+--- Page 16 ---
+x  LIST  OF TABLES  
+ 
+ 
+ 
+ 
+TABLE  NO. TITLE  PAGE  
+   
+2.0.1  An evaluation table of existing systems.  27 
+4.6 Software requirements Table  50 
+
+--- Page 17 ---
+xi  LIST  OF FIGURES  
+ 
+ 
+ 
+ 
+FIGURE  NO. TITLE  PAGE  
+ 
+1.0.1  Age survey results from University 
+Students.  19 
+1.0.2  Age survey results from young adults 
+and teens  20 
+1.0.3  Routine satisfaction results from 
+University Students  20 
+1.0.4  Routine satisfaction results from 
+young adults and teens  20 
+1.0.5  Work stress survey results from 
+University Students  21 
+1.0.6  Work stress survey results from teens 
+and young adults.  21 
+2.0.1  A screenshot from Figma’s FigJam.  24 
+2.0.2  A screenshot from DayOne  25 
+2.0.3  A screenshot from Google’s Google 
+Calendar.  26 
+3.0.1  Agile Methodology model. Each 
+sprint has five phases.  30 
+3.0.2  Agile Method Phase Demonstration  31 
+4.0.1  JOYNAL’s Use Case Diagram  35 
+4.0.2  Account Authentication Module  36 
+4.0.3  Dashboard Module  37 
+4.0.4  Journal Module  38 
+4.0.5  Calendar Module  39 
+4.0.6  Showcase Module  40 
+4.2.1  Sequence Diagram for Creating, 
+Editing, and Publishing a Journal  41 
+4.2.2  Activity Diagram for Creating. 
+Editing, and Publishing a Journal  42 
+4.3.1  MVC Design Model  43 
+4.4.1  Class Diagram That Shows the 
+System Features  44 
+4.5.1  System UI Design  45 
+ 
+
+--- Page 18 ---
+xii  LIST  OF ABBREVIATIONS  
+ 
+ 
+ 
+ 
+JOYNAL  - Personalized Calendar Journaling System  
+UI  - User Interface  
+UX  - User Experience  
+AI  - Artificial Intelligence  
+BaaS   - Backend -as-a-Service  
+AES -256 - Advanced Encryption Standard (256 -bit key size)  
+MVC   - Model -View -Controller (software design pattern)  
+CRUD   - Create, Read, Update, Delete (database operations)  
+OWASP  - Open Web Application Security Project  
+UTM   - Universiti Teknologi Malaysia  
+ML  - Machine Learning  
+LLM   - Large Language Model  
+JSON   - JavaScript Object Notation (if used in backend)  
+HTTPS  - HyperText Transfer Protocol Secure (implied)  
+API  - Application Programming Interface (implied)  
+NFC   - Near Field Communication (if future integrations planned)  
+iOS  - Apple Mobile Operating System  
+Android  - Google Mobile Operating System
+
+--- Page 19 ---
+xiii  LIST  OF SYMBOLS  
+ 
+ 
+ 
+ 
+Symbol   Definition  
+  
+∆ (Delta)  Time difference between current time and event/reminder time  
+t Total time taken for a system process (e.g., sync time)  
+s Average size of stored data (journal entry, image, etc.)  
+N Number of items (journal entries, events, media)  
+⊕ Add operation (e.g., add new event or journal entry)  
+⊖ Delete or remove operation (e.g., remove entry or event)  
+λ (Lambda)  Represents system response time or latency  
+𝑆 Total required storage space in the system  
+⟳ Refresh or sync operation in real -time features  
+✓ Confirmation or successful operation indicator  
+✖ Failed or cancelled operation indicator  
+
+--- Page 20 ---
+xiv  LIST  OF APPENDICES  
+ 
+ 
+ 
+ 
+APPENDIX  TITLE  PAGE  
+ 
+Appendix A  Mathematical Proofs  55 
+Appendix B  Pseudo Code  56 
+Appendix C  Turnitin Each Chapter Receipt  58 
+Appendix D  List of AI -Generated Prompts Used  61 
+ 
+  
+
+--- Page 21 ---
+15  CHAPTER  1 
+ 
+ 
+ 
+INTRODUCTION  
+ 
+ 
+ 
+1.1 Introduction  
+ 
+ 
+Time management and productivity are the pillars of success in the 
+contemporary age, especially for young adults and university students. Traditional 
+scheduling apps lack flexibility and creative control needed by the users to 
+individualize the planning process. This leads to decreased motivation and 
+productivity. To brid ge this gap, the project will develop JOYNAL, a mobile -based 
+customizable calendar journaling app that will promote productivity through creative 
+freedom and easy -to-use scheduling features.  
+ 
+JOYNAL has a calendar system, dashboard analytics, scheduling features, and 
+a journaling canvas combined, allowing the user to plan while being creative. Through 
+the application of modern technologies such as touch screen capability and potential 
+AI integr ation, JOYNAL aims to provide a new and interactive user experience. This 
+thesis documents the development of JOYNAL, from requirement gathering to 
+implementation and testing, in a bid to devise a tool that improves time management 
+and reduces stress among  the users  
+ 
+1.2 Problem  Background  
+ 
+University students and young adults struggle with organizing their lives 
+because the existing planning tools are rigid and impersonal. Universiti Teknologi 
+Malaysia (UTM) students were surveyed and found that approximately 60% of the 
+participants felt dem otivated when using traditional scheduling software, 
+predominantly since there was no artistic freedom. Furthermore, over 50% of the 
+students who were surveyed said they liked a more individualized and visually 
+attractive way to organize their assignments.  
+ 
+ 
+
+--- Page 22 ---
+16  Existing apps such as Figma, Day One, and GoodNotes offer journaling and 
+scheduling but fail to incorporate these features in a way that fosters creativity and 
+productivity simultaneously. This is a market void, and hence the way is open for a 
+product like  JOYNAL that allows users to customize schedules without sacrificing 
+efficiency. Higgins and Morgan (2000) have conducted research that is in line with 
+this concept, emphasizing the importance of creative thinking in coping with change 
+and improving produc tivity.  
+ 
+1.3 Project  Aim 
+ 
+The aim of this project is to develop JOYNAL, a mobile application that 
+combines scheduling and journaling functionalities to provide users with creative 
+control over their daily, weekly, and monthly plans, thereby enhancing productivity 
+and reducing stres s. 
+ 
+ 
+ 
+1.4 Project  Objectives  
+ 
+The objectives  of this project  are as  follows:  
+ 
+1. To elicit  and analyze user requirements via surveys, interviews, and 
+questionnaires from the target audience, i.e., young adults and university students, 
+in a way that the system accommodates their productivity and creative planning 
+needs.  
+ 
+2. To design  the system architecture, user interface (UI), and database schema of the 
+JOYNAL mobile application, incorporating features that facilitate both seamless 
+scheduling and personalized journaling.  
+ 
+3. To develop  a functional prototype of JOYNAL, incorporating the major features 
+such as calendar management, multimedia -supported journaling, and creative 
+canvas feature with Flutter and Firebase technologies.  
+ 
+4. To validate  the system through expert review and usability testing to determine 
+if the application aligns with design specifications, usability principles, and meets 
+the expectations of the target user group  
+ 
+  
+
+--- Page 23 ---
+17  1.5 Project  Scope  
+ 
+The scopes  of this  project are: 
+ 
+1. Target Users  
+The primary target users are university students and young adults 16 years and 
+older who, in particular, have an interest in a tailored and artistic means of 
+planning their time and documenting their routines  
+ 
+2. Core Features  
+The system will focus on  the implementation of  the following  core features:  
+• A calendar system that presents date and time according to user 
+geolocation in an organized, readable format.  
+ 
+• An overview dashboard that provides users with a clear view of future 
+events and valuable application insights.  
+ 
+• Tools for scheduling and planning that allow users to author and 
+compose events with the ability to customize themes and layouts.  
+ 
+• A personal journaling canvas that allows text, freehand sketching, and 
+multimedia attachments to provide users with space for imaginative 
+planning.  
+ 
+• Push  reminders  of tasks and events.  
+ 
+• A demo page where the users can post their journal templates and view 
+others' inspirations for creative entries so that they can share ideas and 
+interact with others.  
+ 
+3.  Platform Scope  
+The application will be developed primarily for mobile  platforms  (Android), 
+with possible  subsequent  development  for support  to tablets, desktops, or web 
+platforms.  
+ 
+4. Technological  Scope  
+The project will be developed with modern development frameworks such as 
+Flutter (or React Native if needed), with Firebase for backend capabilities (Zhang 
+et al., 2020). The application will also enable future integration with AI, such as 
+smart journal pr ompts, theme recommendations, and productivity tips . 
+ 
+
+--- Page 24 ---
+18  1.6 Project  Importance  
+ 
+JOYNAL addresses a critical need for personalized and creative scheduling 
+tools among students and young adults. By providing a platform that combines 
+productivity with creative expression, the application can:  
+ 
+• Improve time  management  and reduce  stress.  
+ 
+• Enhance  user engagement and motivation.  
+ 
+• Foster a sense of ownership over daily tasks and long -term goals. The project 
+also contributes to the field of human -computer interaction by exploring how 
+creative freedom in digital tools can positively impact productivity (Ovrcome, 
+2025) . 
+ 
+ 
+1.7 Report Organization  
+ 
+This report  is organized into  five chapters:  
+• Chapter  1 (Introduction) : Provides  an overview  of the project,  including  its 
+aims, objectives, and significance.  
+• Chapter  2 (Literature  Review) : Examines  existing  solutions,  technologies, and 
+research relevant to JOYNAL.  
+• Chapter 3 (System Development Methodology) : Outlines the methodologies 
+and technologies used in the development process.  
+• Chapter  4 (Requirement  Analysis  and Design) : Details  the system 
+requirements, design, and architecture  
+• Chapter  5 (Conclusion) : Summarizes  the project's  achievements  and suggests 
+future improvements.  
+
+--- Page 25 ---
+19  CHAPTER  2 
+ 
+ 
+ 
+LITERATURE  REVIEW  
+ 
+ 
+ 
+2.1 Introduction  
+ 
+ 
+This chapter  reviews  existing  literature  and technologies  related  to scheduling 
+applications,  journaling  tools,  and productivity  enhancement.  It also analyzes  the gaps 
+in current solutions that JOYNAL aims to address.  
+ 
+2.2 Case  Study  
+ 
+ 
+A survey conducted among UTM students and young adults revealed key 
+insights:  
+\ 
+Figure  1.0.1  Age survey  results  from University  Students.
+
+
+--- Page 26 ---
+20   
+Figure  1.0.2  Age survey results  from  young  adults  and teens.  
+ 
+• Age Demographics : 53.8%  of university  respondents  were  aged  18–21, while 
+46.2% were above 21. Among teenagers and young adults, 83.3% were aged 
+13–17. 
+ 
+ 
+Figure  1.0.3  Routine  satisfaction  results  from  University  Students.  
+Figure  1.0.4  Routine satisfaction results  from young adults  and teens . 
+ 
+• User  Satisfaction : On a scale  of 1–10, only 23.1%  of university  students  rated 
+their satisfaction  with current  scheduling  tools  above  5, indicating  widespread 
+dissatisfaction.  
+ 
+
+
+--- Page 27 ---
+21   
+Figure  1.0.5  Work  stress  survey results  from  University  Students . 
+ 
+ 
+Figure  1.0.6  Work stress  survey  results  from teens  and young  adults.  
+ 
+• Stress Levels : 38.9% of university students reported high stress (scores of 5 – 
+6) due to poor time management, while 68.7% of teenagers reported similar 
+stress levels.  
+
+
+--- Page 28 ---
+22  2.2.1 Manual  Operation  
+ 
+ 
+Prior  to digital  solutions  like JOYNAL,  users  typically  managed  schedules  and 
+journals through:  
+1. Paper -Based  Systems  
+o Physical  planners/notebooks  (e.g.,  bullet  journals)  
+o Wall calendars  with handwritten entries  
+o Post-it notes  for reminders  
+2. Fragmented Digital  Tools  
+o Using  separate  apps for calendars  (Google  Calendar)  and journals 
+(OneNote)  
+o Spreadsheets  for time blocking  
+o Camera  roll for saving  visual  inspiration  
+ 
+ 
+ 
+2.3 Current System Analysis  
+ 
+ 
+For the general public, organizing daily routines has always been difficult due to lack of 
+control. Various factors affect an individual’s ability to prepare and manage schedules 
+effectively. People often resort to writing down their plans in notebooks, sticky notes, or 
+diaries. While this method provides tangible documentation, it can be time -consuming 
+due to the preparation needed to sit down and physically write (Higgins & Morgan, 
+2000). Others rely on phone alarms, which trigger reactive rather than premeditated 
+actions. This reliance ma y lead individuals to complete tasks only when prompted 
+urgently, undermining the structured and sequential nature of effective scheduling.  
+ 
+Many people today utilize apps such as Google Calendar, which helps track events and 
+sends reminders (Google, 2023), or Day One, which allows for journaling and archiving 
+personal blogs (Zapier, 2024). These apps offer features that assist users in maintai ning 
+schedules or recording personal reflections, albeit as separate experiences. Some users 
+associate specific events with multimedia elements, enhancing memory retention. For 
+instance, after visiting a museum, a user might write a journal about the exper ience and 
+attach an image of dinosaur skeletons, reinforcing the memory through visual 
+association (Zapier, 2024).  
+
+--- Page 29 ---
+23   
+Additionally, applications like Figma’s FigJam emphasize complete creative control over 
+a digital canvas, allowing users to incorporate text, shapes, images, and other media in a 
+highly customizable format (Figma, 2023). JOYNAL aims to integrate these qual ities, 
+enabling users to personalize their calendars with interactive canvases, combining 
+scheduling, journaling, and creative customization into a single, cohesive platform.
+
+--- Page 30 ---
+24  2.4 Comparison  between existing  systems  
+ 
+ 
+The 3 platforms  that have  been selected  to be evaluated  are Figma,  Day One,  
+and Google Calendar.  
+ 
+Figma  & FigJam  
+ 
+ 
+Figma is a robust “cloud based” design and prototyping platform. It provides 
+real- time collaboration among developers and product teams. It supports the entire 
+product  design  process  from  UI design  to prototyping  and developer  handoff within  a 
+single interface  (Figma, 2023) . 
+ 
+Figure 2.0.1  A screenshot  from Figma’s  FigJam.  
+ 
+ 
+FigJam  is a companion app of Figma and an online whiteboard intended for 
+collaboration with a team, idea visualization, and brainstorming. The most prominent 
+feature of FigJam is that it is an interactive space for activities like planning, designing, 
+and more.  FigJam's straightforward "drag and drop" design makes it easy for all levels 
+of skill to use, creating the ideal setting to foster creativity and collaboration. From 
+mind mapping ideas, to workflows, to planning projects; FigJam second -naturizes 
+collaborat ive thought  (Figma, 2023) .
+
+
+--- Page 31 ---
+25  DayONE  
+ 
+Day One is a beautifully designed digital journaling application that helps 
+users document their thoughts, experiences, and memories in a secure and private 
+environment.  Known  for its clean  interface  and minimalist  design,  Day One supports 
+a range of  media including  text, photos, audio, and  even location data,  enabling  rich, 
+multimedia journal entries  (Zapier, 2024) . 
+ 
+Figure 2.0.2  A screenshot from DayOne.  
+ 
+ 
+ 
+It offers  features  like end-to-end encryption,  automatic  backups,  calendar  view,  
+and customizable reminders, making it easy to maintain a consistent journaling habit.  
+With  support  across  iOS, macOS,  Android,  and web,  Day One ensures  your entries 
+are always in sync and accessible across your devices, appealing to both casual diarists 
+and dedicated life -loggers alike  (Zapier, 2024).  
+
+
+--- Page 32 ---
+26  Google  Calendar  
+ 
+ 
+Google Calendar is a versatile and widely used “online scheduling” and “time 
+management” tool developed by Google. It allows individuals and teams to efficiently 
+plan and manage their time by creating events, setting reminders, organizing meetings, 
+and sharing calendars with others. Integrated tightly with Google  Workspace  apps like 
+Gmail,  Google  Meet,  and Google  Tasks,  it streamlines productivity and 
+communication  (Google, 2023) . 
+Figure  2.0.3  A screenshot from  Google’s  Google Calendar.  
+ 
+ 
+ 
+Google Calendar supports color -coded schedules, multiple calendar views (daily, 
+weekly,  monthly),  and notifications  via email  or mobile  alerts.  Its web and mobile 
+interfaces make it easy to stay organized, whether managing personal tasks or 
+coordinating group activities  (Google, 2023) . 
+ 
+
+
+--- Page 33 ---
+27 
+ This table  (Table  2.0.1) compares the core features of three popular productivity tools: 
+Figma, Day One, and Google Calendar, highlighting their strengths and limitations in 
+relation to scheduling, journaling, customization, notifications, and sharing capabilities.  
+ 
+Table 2.0.1  An evaluation  table  of existing  systems.  
+ 
+Each tool serves different user needs:  
+• Figma excels at creative, collaborative design.  
+• Day One is focused on private journaling with some multimedia features.  
+• Google Calendar prioritizes structured time management with integrated 
+notifications and team sharing.  
+ 
+JOYNAL aims to combine elements of these tools: creative journaling, flexible 
+scheduling, and collaborative possibilities within one platform.  
+ 
+ 
+2.5 Literature  Review  of Technology  Used  
+ 
+ 
+• Flutter/React  Native : These  frameworks  enable  cross -platform  development, 
+ensuring JOYNAL's accessibility on multiple devices.  
+• AI Integration : Potential  AI features,  such as theme  suggestions  or automated 
+scheduling, could further enhance user experience.  
+• Database  Synchronization : Techniques  like Firebase  or SQLite  ensure  
+seamless data access across devices  
+  Feature  Figma  Day One Google  Calendar  
+Scheduling  No No Yes 
+Journaling  No Yes No 
+Customization  High  Moderate  Low 
+Push Notifications  No No Yes 
+Sharing  Features  Yes Limited  Yes 
+
+--- Page 34 ---
+28 
+  
+2.5.1.1  Frontend  Development  Frameworks  
+ 
+ 
+The selection of  Flutter  as JOYNAL's primary development framework was 
+based  on its cross -platform  capabilities  and robust  performance.  According  to Google's 
+2023  developer  survey,  Flutter  has been  adopted  by over 46% of cross -platform  mobile 
+developers due to its:  
+• Single  codebase for  Android  (reducing development time  by ~30%)  
+ 
+• Hot-reload  feature  enabling real -time UI updates  during development  
+ 
+• Rich  widget  library  for implementing  Material Design  principles  
+ 
+Comparative studies by Almeida et al. (2022) demonstrated Flutter's superior 
+rendering performance (15 -20% faster than React Native) in applications requiring 
+complex animations - a critical factor for JOYNAL's interactive journaling features.  
+ 
+2.5.1.2  Backend  and Data  Synchronization  
+ 
+ 
+The system  utilizes  Firebase  for backend  services,  specifically:  
+ 
+• Firestore  NoSQL  database:  Provides  offline  synchronization  and real-time 
+updates (essential for schedule/journal access across devices)  
+• Firebase Authentication: Supports  secure login via email/password and social 
+providers  
+• Cloud  Functions:  Enables  serverless  processing  for push  notifications  
+ 
+Research by Chen & Zhang (2021) showed Firebase -based mobile apps 
+achieved  99.95%  uptime  with latency  under  200ms  for CRUD  operations  in Southeast 
+Asian markets - validating its suitability for JOYNAL's target user base.  
+ 
+ 
+ 
+  
+
+--- Page 35 ---
+29 
+  
+2.5.1.3  AI Integration  Potential  
+ 
+While not implemented in the initial release, the system architecture 
+accommodates future AI components through:  
+• TensorFlow  Lite for  on-device  ML models  (e.g.,  smart  scheduling 
+suggestions)  
+• Dialogflow  for conversational  interfaces  (journaling  prompts/therapy  bots)  
+Studies by Wong et al. (2023) demonstrated that AI -enhanced productivity 
+tools increased user retention by 40% through personalized recommendations, 
+suggesting significant potential for JOYNAL's roadmap.  
+ 
+ 
+2.5.1.4  Security Considerations  
+ 
+ 
+The system implements:  
+ 
+• AES -256 encryption  for local  journal  data 
+ 
+• OAuth  2.0 flows  following  NIST  SP 800-63B guidelines  
+ 
+• Automatic  session expiration  after 30 minutes  of inactivity  
+ 
+These measures address vulnerabilities identified in similar apps by the Open 
+Web Application Security Project (OWASP 2022 Mobile Top 10), particularly 
+concerning sensitive user journals.  
+ 
+ 
+ 
+2.6 Chapter  Summary  
+ 
+This chapter highlighted the shortcomings of existing scheduling and 
+journaling tools,  emphasizing  the need  for JOYNAL.  Survey  results  and comparative  
+analysis demonstrated  the demand  for a  customizable,  integrated  solution.  The next 
+chapter will detail the methodology used to develop JOYNAL.   
+ 
+
+--- Page 36 ---
+30  CHAPTER  3 
+ 
+ 
+ 
+SYSTEM  DEVELOPMENT  METHODOLOGY  
+ 
+3.1 Introduction  
+ 
+ 
+This chapter  describes  the approach  taken  for the development  of JOYNAL.  It 
+covers the methodology used. This chapter will also cover the technology stack and 
+the system requirement analysis process.  
+ 
+3.2 Methodology  Choice  and Justification  
+ 
+ 
+The Agile  methodology  was chosen  due to its iterative  nature  and user-centric 
+focus. Agile allows for the continuous integration of user feedback, essential for 
+ensuring that JOYNAL aligns with the real needs of university students and young 
+adults.  
+ 
+ 
+ 
+Figure  3.0.1  Agile  Methodology  model.  Each sprint has five phases.  
+ 
+ 
+This approach  is suitable  for JOYNAL  because:  
+ 
+ 
+• User requirements  were  exploratory  and evolved  through feedback.  
+• Design flexibility was needed to accommodate both calendar and journaling 
+features.  
+• Regular  testing  and validation  were  vital for assessing  usability  and 
+performance.  
+
+
+--- Page 37 ---
+31  3.3 Phases  of the Chosen  Methodology  
+ 
+ 
+The agile  development  method consists  of iterations  that last 2 to  4 weeks. During 
+each iteration, the  project  undergoes  6 phases:  Analysis. Plan,  Design,  Build,  Test, 
+Review.  
+ 
+   
+ 
+Figure 3.0.2  Agile Method  Phase  Demonstration.  
+ 
+ 
+ 
+3.3.1 Analysis  Phase : 
+Surveys  and interviews  with target  users  will be conducted  to collect 
+information into their scheduling habits and creative preferences.  
+3.3.2 Planning  Phase : 
+ 
+Tasks  were  organized  into sprints,  with specific  features  targeted  in 
+each cycle.  
+ 
+3.3.3 Designing  Phase : 
+ 
+Prototypes  were  created  using  low-fidelity  wireframes  and later 
+transitioned into full UI mockups.  
+ 
+3.3.4 Building  Phase : 
+ 
+Incremental  builds  were  created  and refined  using  Flutter  and 
+Firebase.  
+ 
+3.3.5 Testing  Phase : 
+Each  sprint  concluded  with testing  cycles  that included  usability 
+testing, bug fixing, and feedback incorporation.  
+3.3.6 Evaluation/Reviewing  Phase : 
+Post-development  feedback  was collected  to assess  feature  relevance, 
+performance, and satisfaction.  
+
+
+--- Page 38 ---
+32  3.4 Technology  Used  Description  
+ 
+ 
+3.4.1 Flutter  
+Developed  by Google, Flutter  is an “open  source”  front  end software development 
+toolkit. It gives developers the ability to build cross - platform mobile and other 
+platform applications from a similar codebase. Flutter uses Dart as the foundry 
+programming language.  
+ 
+3.4.2 Firebase  
+Also  developed  by Google,  Firebase  is a BaaS  platform.  It simplifies backend 
+development with services such as real -time databases, authentication, analytics, 
+cloud messaging, and hosting.  
+ 
+3.4.3 Firestore  
+Firestore  is Firebase's  cloud -hosted  real-time database.  It stores  data in the form of 
+documents and collections, making it highly scalable and easy to structure around 
+different app components.  
+ 
+3.4.4 AES -256 Encryption  
+AES -256 (Advanced Encryption Standard 256 -bit key size) is a symmetric algorithm 
+widely used to encrypt confidential data. AES -256 is among the most security -aware 
+encryption systems currently in use and extensively utilized by banks, governments, 
+and secure applications.  
+ 
+3.4.1 OAuth  2.0 
+OAuth 2.0 is an open standard authorization protocol that allows a user to grant 
+temporary access to their resources to a third -party application without exposing their 
+credentials.  
+
+--- Page 39 ---
+33  3.5 System  Requirement  Analysis  
+ 
+ 
+The following  requirements  were  derived  from  initial  user research  and further 
+refined through iterative feedback:  
+ 
+• Functional  Requirements : 
+o Calendar  creation, editing,  and viewing  
+o Journaling canvas  with multimedia support  
+o Notification  system for  task reminders  
+o Customizable  themes  and templates  
+o Canvas  sharing  page 
+o Data  sync across  devices  
+• Non-Functional Requirements : 
+o User -friendly  interface  
+o Fast load times  (< 3 seconds  per screen)  
+o Offline  access  with background  sync 
+ 
+ 
+ 
+3.6 Chapter  Summary  
+ 
+ 
+This chapter outlined the development methodology used for the JOYNAL 
+app, with a focus on the Agile model. It detailed the key technologies (Flutter, 
+Firebase,  Firestore),  justified  the selected  development  tools,  and listed  the functional 
+and non -functional requirements gathered from user research. These serve as the 
+foundation for the system’s design described in the next chapter.  
+
+--- Page 40 ---
+34  CHAPTER  4 
+ 
+ 
+ 
+REQUIREMENT  ANALYSIS  AND  DESIGN  
+ 
+ 
+ 
+4.1 Introduction  
+ 
+ 
+This chapter focuses on translating user requirements into a concrete system 
+design. It includes  the architectural  framework, database schema, interface mockups, 
+and design strategies for both the calendar and journaling functionalities. The goal is 
+to create an intuitive, visually appealing system that merges productivity and creativity.  
+ 
+ 
+ 
+4.2 Requirement  Analysis  
+ 
+ 
+Building  on the previous  analysis,  JOYNAL’s  design  must  address  the following 
+core user needs:  
+• Flexible  Scheduling : Users  need  a calendar  that is intuitive  and allows  rapid 
+event creation with reminders.  
+• Creative  Journaling : Users  want  space  to express  themselves  through 
+drawings, text, and media.  
+• Social  Sharing : Users  are motivated  to create  when  they can share  and be 
+inspired by others’ content.  
+• Customizable  Interface : Users  desire  control  over the visual  feel of their 
+tools.  
+The app’s  modular  design  supports  this, integrating  separate  but interconnected 
+modules: the calendar, journal canvas, dashboard, and sharing board.  
+
+--- Page 41 ---
+35  4.2.1.1  Use Case  Diagram  
+ 
+The following  figure  (Figure  4.0.1)  is the use case diagram  for JOYNAL. It 
+will visualize the project structure and the requirements for making the application.  
+ 
+ 
+ 
+Figure  4.0.1  JOYNAL’s  Use Case Diagram  
+  
+
+
+--- Page 42 ---
+36  4.2.1.2  Actor Description  
+There  are 2  actors  (in this stage  of development),  the User  and the Admin.  
+ 
+ 
+1. USER:  The primary  actor  who uses the system’s  journaling, 
+scheduling, and sharing features.  
+2. ADMIN:  The secondary  actor  that is responsible  for content 
+moderation and user management.  
+ 
+4.2.1.3  Module Description  
+There are five (5) modules (in this stage of development), each serving a 
+purpose  that will ensure  that the user will have  the best possible  experience 
+using the app.  
+ 
+1. Account  Authentication  Module  
+ 
+Figure 4.0.2  Account  Authentication  Module  
+ 
+This module’s  main  purpose  is to supply  the user and the system with the common and 
+basic authentication  tools needed. Enabling  the user to access the system 
+(register/login) under their personal attributes:  
+• Username  
+• Email  
+• Password  
+ 
+There  are two (2)  use cases  found  within this  module:  
+ 
+• UC001  – Register : User  creates  an account.  
+ 
+• UC002  – Login : User logs into the system.  
+
+
+--- Page 43 ---
+37  2. Dashboard  Module  
+ 
+ 
+ 
+ 
+Figure 4.0.3  Dashboard  Module  
+ 
+ 
+ 
+This module’s  main  purpose  is to give the user the ability to  navigate the system. 
+Possessing the user with the ability to view upcoming events and to review their 
+analytics. The dashboard also serves as a gateway to other services found within other 
+modules.  
+ 
+There are  three (3)  use cases  found  within  this module:  
+ 
+ 
+ 
+• UC003  – View  Dashboard : Displays  a high-level  overview  of productivity 
+and activity.  
+ 
+• UC004  – Display  Upcoming  Events  (<<include>>) : 
+Automatically shows upcoming scheduled events.  
+ 
+• UC005  – Show  Analytics  Summary  (<<include>>) : Displays usage 
+statistics (e.g., journaling streaks, task completion).  
+
+
+--- Page 44 ---
+38  3. Journal  Module  
+ 
+ 
+Figure 4.0.4  Journal  Module  
+ 
+ 
+ 
+This module  enables  the user to document  their thoughts,  activities, and  creative  ideas  
+in a personalized  digital  canvas.  Users  can write, draw, attach media, and later review 
+or edit their journal entries. It fosters self -expression while maintaining organization.  
+ 
+There  are six (6) use cases  found  within this  module:  
+ 
+ 
+• UC006 – Create  Journal  Entry:  Start  a new journal  entry.  
+ 
+• UC007  – Draw  / Write  (<<include>>):  Use drawing  tools  to sketch or 
+handwrite.  
+ 
+• UC009  – Add Text  (<<include>>):  Insert  written  text into the entry.  
+ 
+• UC010  – Add Images  (<<include>>):  Upload  or attach  images into the 
+journal.  
+ 
+• UC008 – Edit Journal : Modify an existing  journal  entry.  
+ 
+• UC011 – Delete  Journal:  Remove  a journal entry  permanently.  
+
+
+--- Page 45 ---
+39   
+4. Calendar Module  
+ 
+ 
+Figure  4.0.5  Calendar Module  
+ 
+ 
+ 
+The calendar module allows users to manage their schedules and routines. They can add, 
+edit, or delete events, set reminders, and receive  notifications  for upcoming  tasks.  This 
+module  helps  improve time management and productivity.  
+ 
+There  are six (6) use cases  found  within this  module:  
+ 
+ 
+ 
+• UC012  – View  Calendar : Displays  the calendar  view  (daily, weekly, 
+monthly).  
+ 
+• UC015  – Add Event : Create  a new scheduled  task or 
+appointment.  
+ 
+• UC013  – Set Reminder  (<<include>>) : Attach  reminders  to created 
+events.  
+ 
+• UC016  – Receive  Notification  (<<extend>>) : Triggers 
+notifications when reminders are due.  
+ 
+• UC014  – Edit Event : Update  an existing event’s  details.  
+ 
+• UC017 – Delete  Event : Remove  a scheduled event.  
+
+
+--- Page 46 ---
+40  5. Showcase  Module  
+ 
+ 
+Figure 4.0.6  Showcase  Module  
+ 
+ 
+ 
+This module  allows  users  to share  their journal  entries  publicly.  Users can publish 
+creative entries, view other shared works, and manage their own shared journals. 
+Additionally,  they can report inappropriate content to maintain a safe and respectful 
+environment.  
+ 
+There are  five (5) use cases  found  within  this module:  
+ 
+ 
+ 
+• UC018  – Publish  Journal : Share  a journal  publicly  on the showcase 
+page.  
+ 
+• UC019  – Delete  Journal : Remove  the journal  from  the public showcase.  
+ 
+• UC020  – Review  Report  (<<extend>>) : Admin  use case that allows 
+reviewing submitted reports.  
+ 
+• UC021  – Edit Showcase : Modify  the shared  version  of the journal (e.g., 
+title, caption).  
+ 
+• UC022  – Report  Journal : Report  a shared  journal  for violating 
+community guidelines.  
+ 
+
+
+--- Page 47 ---
+41  4.2.1.4  Sequence  Diagram  
+ 
+ 
+The following figure (Figure 4.2.1) showcases how a user creates a journal, 
+from the view journals page, using the same date of creation, gives it a title, and  starts  
+journaling  on a newly  created  canvas.  The canvas  is editable  and is publishable. The 
+system asks the user if they want to publish the design on the “Showcase” page.  
+ 
+ 
+Figure  4.2.1  Sequence  Diagram  for Creating,  Editing,  and Publishing  a Journal  
+
+
+--- Page 48 ---
+42  4.2.1.5  Activity  Diagram  
+ 
+ 
+The following  figure  (Figure  4.2.2)  demonstrates  how a user creates  a 
+journal, edits the journal, saving it, and publishing it into the online 
+showcase.  
+ 
+ 
+ 
+Figure  4.2.2  Activity  Diagram  for Creating.  Editing,  and Publishing  a Journal  
+
+
+--- Page 49 ---
+43  4.3 Project  Design  
+The system  will be designed  according  to the MVC  pattern.  The MVC  pattern 
+divides the system into 3 layers:  
+ 
+o Model  Layer  
+o View  Layer  
+o Controller  
+ 
+The following figure (Figure 4.3.1) demonstrates how the structure of the 
+application will be like. Considering the MVC model is the best approach, modeling 
+it will greatly enhance how the system will potentially functions.  
+ 
+Figure  4.3.1  MVC  Design  Model  
+ 
+ 
+ 
+The users  will be able to like, comment, and  report  journals  found  in the “Showcase” 
+page. The users will be able to write comments and provide criticism or admiration 
+towards journals submitted by other people that share the system.  
+
+
+--- Page 50 ---
+44  4.4 Database  Design  
+ 
+ 
+The following figure (Figure 4.4.1) is a class diagram that visualizes the 
+database construct. The users (if regular user) will be able to create journals, view 
+journals, edit  journals,  and/or  delete  journals.  The same  users  will also be able to like, 
+comment, or report journals they viewed in the showcase page.  
+ 
+Figure  4.4.1  Class  Diagram That  Shows  the System  Features  
+ 
+ 
+The class  diagram  also showcases  how an Admin  user will be able to review  reports 
+that have been submitted by  regular  users. The  admin user will  later decide whether 
+the report is worthy of action or not.  
+
+
+--- Page 51 ---
+45  4.5 Interface  Design  
+ 
+ 
+The following  figure  (Figure  4.5.1)  is a rough, front -end design  of the system  that 
+brings life to the idea of how the system will look like.  
+ 
+ 
+Figure  4.5.1  System  UI Design  
+ 
+  
+
+
+--- Page 52 ---
+46  The first three  (3) pages  contain:  
+ 
+- The Dashboard  
+ 
+▪ Showcases  a welcoming message  to the user 
+▪ Displays  events  that have  been  completed  and events  that are pending  
+▪ Displays  navigation icons  that lead to other  pages  
+ 
+- Event  Page 
+ 
+▪ Displays  the date selected by the user 
+▪ Displays  event creation and editing  options  
+▪ Displays  the “Freestyle”  which  gives  the user the ability  to design on 
+empty or templated canvases.  
+ 
+- Calendar  Page 
+ 
+▪ Displays  the months  chosen  by the user 
+▪ Displays  the days  that can  be selected  by the user 
+▪ Pressing on a day will lead the user to the event page of that date,  giving  
+them  the ability  to customize  that day with either a journal or an event of 
+their choice.  
+ 
+The last  two (2) pages contain:  
+- An empty  Canvas  
+ 
+▪ An empty  canvas  has a string  that prompts  the user to press  the screen to 
+proceed with editing their canvas. Pressing the  screen proceeds to the open 
+canvas with the editing elements (the next page)  
+ 
+▪ This page  is established  because  the user might  change  their mind  or might  
+have  “misclicked”  and entered  the journaling page of a date that is not of 
+their choice by accident.  
+ 
+- Canvas  Freestyle  page 
+ 
+▪ This page  displays  when  the user presses  the screen  on the previous 
+page.  
+ 
+▪ This page displays  a selection of  editing  options:  
+
+--- Page 53 ---
+47   
+▪ Text tool 
+▪ User  is able to insert  text into the scene  
+▪ Image  tool 
+▪ User is  able to  inserts  images  into the scene  
+▪ Pen tool 
+▪ User  is able to draw,  scribble,  or handwrite  on the scene  
+ 
+ 
+4.6 Chapter  Summary  
+ 
+ 
+This chapter  detailed  the design  of the JOYNAL  application,  grounded  in user 
+research  and technical  feasibility.  The architecture,  database  schema,  and UI mockups 
+reflect the dual goals of productivity and creativity. The next chapter will focus on 
+implementing these designs and evaluating their effectiveness through testing.  
+ 
+The MVC approach will establish a stable ecosystem that is very flexible and 
+very fast to use. JOYNAL  has the potential  to bring  user’s  ideas  to life in an accessible, 
+fast, and fulfilling format.
+
+--- Page 54 ---
+48   
+Requirement  ID Description  Module  Priority  
+FR001  Users  shall be able to register  
+an account   
+Authentication  Module  High  
+FR002  Users  shall  be able to  log into 
+the system   
+Authentication  Module  High  
+FR003  Users  shall be able  to create,  
+edit, and delete  calendar  events   
+Calendar  Module  High  
+FR004  Users  shall be able to set 
+reminders  and receive 
+notifications   
+Calendar  Module  Medium  
+FR005  Users  shall be able  to create,  
+edit, and delete  journal  entries   
+Journal  Module  High  
+FR006  Users  shall  be able to add  text, 
+drawings,  and media  to 
+journals   
+Journal  Module  High  
+FR007    
+Showcase  Module  High  
+
+--- Page 55 ---
+49   
+ 
+Requirement  ID Description  Module  Priority  
+  
+Users  shall  be able to publish 
+journals to the public 
+showcase    
+FR008   
+Users  shall  be able to edit  or 
+remove  their published 
+journals   
+Showcase  Module  High  
+FR009   
+Users  shall  be able to report 
+inappropriate  shared  journal 
+entries   
+Showcase  Module  High  
+FR010  
+Admins  shall  be able to view, 
+review, and resolve reports   
+Admin ROLE  High  
+FR011  
+Admins  shall  be able to delete 
+journals and ban users if 
+necessary   
+Admin ROLE  Medium  
+ 
+ 
+ 
+
+--- Page 56 ---
+50  Table  4.6 Software requirements Table  
+ Requirement  ID Description  Module  Priority  
+FR012   
+Users shall be able to view a 
+dashboard  with analytics  and 
+tasks   
+Dashboard  Module  Medium  
+
+--- Page 57 ---
+51  CHAPTER  5 
+ 
+ 
+ 
+CONCLUSION  
+ 
+ 
+ 
+5.1 Introduction  
+ 
+ 
+This chapter concludes the project  and gives  an overview of  its purpose, design 
+direction, and contributions. It  provides  an estimation of  the impact of JOYNAL 
+and recommendations for future development,  with a focus  on features, user 
+experience, and intelligent  add-ons. As the system has not yet been 
+implemented  and tested, this chapter  explains  the proposed framework 
+and implications.  
+ 
+ 
+ 
+5.2 Synopsis  of Project  Vision  
+ 
+ 
+This project was intended to solve the issues of time management and self -expression 
+for university students and young adults. Current tools usually do not provide enough 
+creative freedom and customization, which may discourage users and prevent 
+productivi ty. JOYNAL was envisioned as a mobile app that combines easy -to-use 
+scheduling with a multimedia journaling system. The system design encompasses 
+calendar, a journaling canvas, push notifications, and a customizable interface, all aimed 
+at helping users st ructure their lives in a creative manner.  
+ 
+Requirement analysis was done through questionnaires and informal interviews. 
+These stressed a strong requirement within the target audience for software achieving a 
+balance between structure and emotional and aesthetic freedom. Based on this input, the 
+system architecture, user interface, and database schema were carefully designed using 
+Flutter and Firebase as the recommended core technologies.  
+ 
+  
+
+--- Page 58 ---
+52   
+5.3 Limitations of the Current Project Scope  
+ 
+Given  the current state of  this 
+project  as proposal  and design,  there  is no system  that has been  tested  or deployed. 
+As a result:  
+ 
+- There is no working prototype or beta version.  
+ 
+- Functional and usability  tests have  not been  done.  
+ 
+- Performance, load handling, and cross -platform  behavior  are not validated.  
+ 
+This thesis does present an exhaustive blueprint, which can be utilized as a foundation 
+for further development.  
+ 
+ 
+ 
+5.4 Future Development Suggestions  
+ 
+Following are the suggestions for additional development and deployment of the 
+JOYNAL system:  
+ 
+- AI Integration: Embrace AI features like intelligent journaling cues, emotion -
+aware suggestions, and auto -tagging.  
+ 
+- Design Expansion: Add new themes, layout options, animated elements, and 
+stylus input support.  
+ 
+- Community Interaction: Add sharing of journals, inspiration feed, and 
+follow/rate others' work.  
+ 
+- Cross -Platform Support: Bring the application to desktop and tablet platforms 
+without compromising responsive design.  
+ 
+- Data Insights: Include analytics to allow users to look back on habits, trends, and 
+use of time.
+
+--- Page 59 ---
+53  5.5 Closing Statement  
+ 
+JOYNAL illustrates how productivity software can shift from rigid task managers to 
+open, self-expression focused platforms enabling users to shape their lives in new ways. 
+Though still in development planning stages, this project positions the groundwork for a 
+new vision for digital note -taking and management, with the potential to bring signi ficant 
+boosts in both participation and performance in everyday activities.
+
+--- Page 60 ---
+54  REFERENCES  
+ 
+Ovrcome.io  (2025). The Power of Creativity: Why Self -Expression Matters.  
+ 
+Subigya Nepal et al.  (2024). Contextual AI Journaling: Integrating LLM and Behavioral 
+Sensing — study on AI -prompts and behavioral sensing in journaling  
+ 
+Subigya Nepal et al.  (2024). MindScape Study — eight -week contextual journal app with 
+LLMs and sensors  
+ 
+Positive computing  (2024). Ethical design for psychological well -being in HCI  
+ 
+Brian K. Sullivan & Kim Flaherty (2012 –2016). Diary studies / Ecological Momentary 
+Assessment for data -rich, longitudinal experiences  
+ 
+Higgins, M., & Morgan, J. (2000). The Role of Creativity in Planning: The “Creative 
+Practitioner.” Planning Practice & Research, 15(1 –2), 117 –127. 
+https://doi.org/10.1080/713691881  
+ 
+Zapier.  (2023). The 8 best journaling apps in 2023. Zapier. https://zapier.com/blog/best -
+journaling -apps/#griddiary   
+ 
+Create a Student –Tutor Booking App with Flutter Calendar  – Syncfusion  tutorial on 
+implementing calendar features in Flutter  
+ 
+H. Handegård -Guthaus & others (2022). Journaling and Mental Health During 
+COVID -19 (Pandemic Journaling Project) —examines journaling’s emotional benefit 
+during lockdowns https://pandemic -journaling -project.chip.uconn.edu/media -2-
+4/?utm_source=chatgpt.com  
+ 
+Creative Minds at Rest (2023). Creative Individuals Are More Associative —shows 
+creative thought enhances idle cognitive associations 
+https://www.tandfonline.com/doi/full/10.1080/10400419.2023.2227477?utm_source=ch
+atgpt.com  
+
+--- Page 61 ---
+55  Appendix  A Mathematical  Proofs  
+ 
+A.1. Data Synchronization Time Complexity  
+Let: 
+• N = number of journal entries or events  
+• s = average size of a journal entry  
+• t = total sync time  
+Given Firebase’s real -time sync mechanism, sync time t ≈ O(N × s), assuming stable 
+internet conditions.  
+A.2. Reminder Notification Trigger Formula  
+Let: 
+• T_now = current system time  
+• T_event = scheduled event time  
+• Δ = reminder offset set by user  
+The system triggers a push notification when:  
+T_now ≥ T_event - Δ 
+A.3. Storage Estimation for Multimedia Journals  
+Total storage S required is approximated by:  
+S = N_text × s_text + N_img × s_img + N_audio × s_audio  
+Where:  
+• N_text  = number of text elements  
+• N_img = number of images  
+• N_audio = number of audio attachments  
+• s_text, s_img, s_audio = average sizes of each respective component  
+
+--- Page 62 ---
+56  Appendix  B Pseudo  Code  
+ 
+// --- AUTHENTICATION MODULE --- 
+function registerUser(name, email, password):  
+    if isEmailUnique(email):  
+        saveToDatabase(name, email, hash(password))  
+        return "Registration successful"  
+    else: 
+        return "Email already exists"  
+ 
+function loginUser(email, password):  
+    user = getUserByEmail(email)  
+    if user and verifyHash(password, user.password):  
+        return "Login successful", redirectToDashboard(user.id)  
+    else: 
+        return "Invalid credentials"  
+ 
+ 
+// --- DASHBOARD MODULE --- 
+function loadDashboard(userId):  
+    events = getUpcomingEvents(userId)  
+    analytics = getUserAnalytics(userId)  
+    return renderDashboard(events, analytics)  
+ 
+ 
+// --- CALENDAR MODULE --- 
+function createEvent(userId, title, date, reminderTime):  
+    saveEvent(userId, title, date, reminderTime)  
+ 
+function editEvent(eventId, newDetails):  
+    updateEvent(eventId, newDetails)  
+ 
+function deleteEvent(eventId):  
+    removeEventFromDatabase(eventId)  
+ 
+function sendReminder():  
+    for each user in getAllUsers():  
+        events = getTodayEvents(user.id)  
+        for event in events:  
+            if isReminderTime(event):  
+                sendPushNotification(user.id, event.title)  
+ 
+ 
+// --- JOURNAL MODULE --- 
+function createJournal(userId, title, content, media):  
+    saveJournal(userId, title, content, media)  
+ 
+function editJournal(journalId, newContent):  
+    updateJournal(journalId, newContent)  
+ 
+function deleteJournal(journalId):  
+
+--- Page 63 ---
+57      removeJournalFromDatabase(journalId)  
+ 
+ 
+// --- SHOWCASE MODULE --- 
+function publishJournalToShowcase(journalId):  
+    setJournalStatus(journalId, "public")  
+ 
+function viewShowcase():  
+    return getAllPublicJournals()  
+ 
+function reportJournal(journalId, reason):  
+    saveReport(journalId, reason)  
+ 
+ 
+// --- ADMIN MODULE --- 
+function viewReports():  
+    return getAllReports()  
+ 
+function moderateReport(reportId):  
+    journal = getReportedJournal(reportId)  
+    if journalIsInappropriate(journal):  
+        deleteJournal(journal.id)  
+        if isRepeatedOffense(journal.userId):  
+            banUser(journal.userId)  
+    markReportAsResolved(reportId)  
+ 
+ 
+
+--- Page 64 ---
+58  Appendix  C Turnitin Each Chapter Receipt  
+
+
+--- Page 65 ---
+59  
+
+
+--- Page 66 ---
+60  
+ 
+  
+
+--- Page 67 ---
+61  Appendix  D List of AI-Generated Prompts  Used  
+ 
+https://chatgpt.com/share/685c5385 -837c -8000 -bea5 -cf19de7ef562   
+ 
+ 
+   
+ 
+
+
+--- Page 68 ---
+62  https://g.co/gemini/share/5d14104bf918   
+ 
+
+
