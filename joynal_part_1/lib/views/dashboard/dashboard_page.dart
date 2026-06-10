@@ -13,6 +13,22 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   int _currentIndex = 0; // Index 0 is Home (Profile)
+  int _previousIndex = 0;
+
+  Widget _getPage(int index) {
+    switch (index) {
+      case 0:
+        return const ProfilePage(key: ValueKey(0), showWelcome: true);
+      case 1:
+        return const CalendarPage(key: ValueKey(1));
+      case 2:
+        return const JournalListPage(key: ValueKey(2));
+      case 3:
+        return const ShowcasePage(key: ValueKey(3));
+      default:
+        return const SizedBox.shrink(key: ValueKey(-1));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20,21 +36,42 @@ class _DashboardPageState extends State<DashboardPage> {
     
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
-      body: IndexedStack(
-        index: _currentIndex,
-        children: const [
-          ProfilePage(showWelcome: true), // First tab: Home (formerly Profile)
-          CalendarPage(),                 // Second tab: Calendar
-          JournalListPage(),              // Third tab: Journal
-          ShowcasePage(),                 // Fourth tab: Showcase
-        ],
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 300),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) {
+          final childIndex = (child.key as ValueKey<int>?)?.value ?? 0;
+          final isIncoming = childIndex == _currentIndex;
+          final isForward = _currentIndex > _previousIndex;
+          
+          Offset beginOffset;
+          if (isIncoming) {
+            beginOffset = isForward ? const Offset(1.0, 0.0) : const Offset(-1.0, 0.0);
+          } else {
+            beginOffset = isForward ? const Offset(-1.0, 0.0) : const Offset(1.0, 0.0);
+          }
+
+          final slideAnimation = Tween<Offset>(begin: beginOffset, end: Offset.zero).animate(animation);
+          return SlideTransition(
+            position: slideAnimation,
+            child: FadeTransition(
+              opacity: animation,
+              child: child,
+            ),
+          );
+        },
+        child: _getPage(_currentIndex),
       ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
         onTap: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
+          if (index != _currentIndex) {
+            setState(() {
+              _previousIndex = _currentIndex;
+              _currentIndex = index;
+            });
+          }
         },
         selectedItemColor: theme.bottomNavigationBarTheme.selectedItemColor,
         unselectedItemColor: theme.bottomNavigationBarTheme.unselectedItemColor,

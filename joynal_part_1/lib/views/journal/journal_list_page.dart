@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../../controllers/journal_controller.dart';
 import '../../models/journal_model.dart';
 import '../../models/journal_element.dart';
@@ -111,7 +112,7 @@ class _JournalListPageState extends State<JournalListPage> {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF8C52FF)),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFFF6D2E)),
             onPressed: () => Navigator.pop(ctx, controller.text),
             child: const Text('Confirm', style: TextStyle(color: Colors.white)),
           ),
@@ -181,44 +182,50 @@ class _JournalListPageState extends State<JournalListPage> {
               : (all..sort((a, b) => b.date.compareTo(a.date)));
 
           if (journals.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+            return RefreshIndicator(
+              onRefresh: () async { setState(() {}); await Future.delayed(const Duration(milliseconds: 500)); },
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
                 children: [
-                  Icon(Icons.menu_book_outlined, size: 80, color: theme.colorScheme.onSurface.withOpacity(0.2)),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 60),
+                  Icon(Icons.library_books_outlined, size: 80, color: theme.colorScheme.onSurface.withOpacity(0.2)),
+                  const SizedBox(height: 24),
                   Text(
-                    _isDateMode
-                        ? 'No journals for this date.'
-                        : 'No journal entries yet',
-                    style: TextStyle(fontSize: 18, color: theme.colorScheme.onSurface.withOpacity(0.5)),
+                    'Your library is empty.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface.withOpacity(0.5)),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
                   Text(
-                    'Tap "New Journal" to start writing',
-                    style: TextStyle(fontSize: 14, color: theme.colorScheme.onSurface.withOpacity(0.4)),
+                    'Go to the Dashboard to create a new journal entry.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 16, color: theme.colorScheme.onSurface.withOpacity(0.4)),
                   ),
                 ],
               ),
             );
           }
-
-          return GridView.builder(
-            padding: const EdgeInsets.all(16),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 0.8,
+          return RefreshIndicator(
+            onRefresh: () async { setState(() {}); await Future.delayed(const Duration(milliseconds: 500)); },
+            child: GridView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(16),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: 0.8,
+              ),
+              itemCount: journals.length,
+              itemBuilder: (ctx, i) {
+                final j = journals[i];
+                return _JournalGridItem(
+                  journal: j,
+                  onTap: () => _openJournal(j),
+                );
+              },
             ),
-            itemCount: journals.length,
-            itemBuilder: (ctx, i) {
-              final j = journals[i];
-              return _JournalGridItem(
-                journal: j,
-                onTap: () => _openJournal(j),
-              );
-            },
           );
         },
       ),
@@ -262,15 +269,20 @@ class _JournalGridItem extends StatelessWidget {
           children: [
             // Thumbnail
             Expanded(
-              child: Container(
-                color: Colors.grey[100],
-                child: journal.thumbnailUrl.isNotEmpty
-                    ? Image.network(
-                        journal.thumbnailUrl,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => _fallbackIcon(),
-                      )
-                    : _fallbackIcon(),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Builder(
+                  builder: (context) {
+                    final displayUrl = journal.lowResThumbnailUrl.isNotEmpty ? journal.lowResThumbnailUrl : journal.thumbnailUrl;
+                    return displayUrl.isNotEmpty
+                        ? CachedNetworkImage(
+                            imageUrl: displayUrl,
+                            fit: BoxFit.cover,
+                            errorWidget: (context, url, error) => _fallbackIcon(theme),
+                          )
+                        : _fallbackIcon(theme);
+                  },
+                ),
               ),
             ),
             // Title Strip
@@ -298,9 +310,22 @@ class _JournalGridItem extends StatelessWidget {
     );
   }
 
-  Widget _fallbackIcon() {
-    return Center(
-      child: Icon(Icons.menu_book, color: Colors.grey[400], size: 40),
+  Widget _fallbackIcon(ThemeData theme) {
+    return Container(
+      color: theme.scaffoldBackgroundColor,
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.menu_book, color: theme.colorScheme.onSurface.withOpacity(0.3), size: 40),
+            const SizedBox(height: 8),
+            Text(
+              'No Thumbnail',
+              style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4), fontSize: 12),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

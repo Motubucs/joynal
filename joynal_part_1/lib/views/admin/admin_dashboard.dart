@@ -99,7 +99,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         title: 'Total Users',
                         future: _adminService.getTotalUserCount(),
                         icon: Icons.people,
-                        color: const Color(0xFF8C52FF),
+                        color: const Color(0xFFFF6D2E),
                       ),
                       _AnalyticsCard(
                         title: 'Online Users',
@@ -291,11 +291,11 @@ class _ManagementCard extends StatelessWidget {
                 height: 50,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFF8C52FF).withOpacity(0.1),
+                  color: const Color(0xFFFF6D2E).withOpacity(0.1),
                 ),
                 child: Icon(
                   icon,
-                  color: const Color(0xFF8C52FF),
+                  color: const Color(0xFFFF6D2E),
                   size: 24,
                 ),
               ),

@@ -220,7 +220,7 @@ class _UserTileState extends State<_UserTile> {
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(4),
-                      color: const Color(0xFF8C52FF),
+                      color: const Color(0xFFFF6D2E),
                     ),
                     child: const Text(
                       'Admin',
@@ -259,7 +259,7 @@ class _UserTileState extends State<_UserTile> {
                       Switch(
                         value: widget.isAdmin,
                         onChanged: widget.onAdminToggle,
-                        activeColor: const Color(0xFF8C52FF),
+                        activeColor: const Color(0xFFFF6D2E),
                       ),
                     ],
                   ),

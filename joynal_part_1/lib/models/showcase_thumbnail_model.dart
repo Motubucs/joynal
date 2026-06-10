@@ -6,10 +6,12 @@ class ShowcaseThumbnail {
   final String authorName;
   final String title;
   final String thumbnailUrl;
+  final String lowResThumbnailUrl;
   final int likesCount;
   final int commentsCount;
   final DateTime date;
   final bool allowRemix;
+  final String authorProfileImageUrl;
 
   ShowcaseThumbnail({
     required this.id,
@@ -17,10 +19,12 @@ class ShowcaseThumbnail {
     required this.authorName,
     required this.title,
     required this.thumbnailUrl,
+    required this.lowResThumbnailUrl,
     required this.likesCount,
     required this.commentsCount,
     required this.date,
     required this.allowRemix,
+    this.authorProfileImageUrl = '',
   });
 
   factory ShowcaseThumbnail.fromFirestore(DocumentSnapshot doc) {
@@ -31,12 +35,14 @@ class ShowcaseThumbnail {
       authorName: data['authorName'] ?? 'Unknown',
       title: data['title'] ?? '',
       thumbnailUrl: data['thumbnailUrl'] ?? '',
+      lowResThumbnailUrl: data['lowResThumbnailUrl'] ?? '',
       likesCount: data['likesCount'] ?? 0,
       commentsCount: data['commentsCount'] ?? 0,
       date: data['date'] != null
           ? (data['date'] as Timestamp).toDate()
           : DateTime.now(),
       allowRemix: data['allowRemix'] ?? true,
+      authorProfileImageUrl: data['authorProfileImageUrl'] ?? '',
     );
   }
 
@@ -46,10 +52,12 @@ class ShowcaseThumbnail {
       'authorName': authorName,
       'title': title,
       'thumbnailUrl': thumbnailUrl,
+      'lowResThumbnailUrl': lowResThumbnailUrl,
       'likesCount': likesCount,
       'commentsCount': commentsCount,
       'date': Timestamp.fromDate(date),
       'allowRemix': allowRemix,
+      'authorProfileImageUrl': authorProfileImageUrl,
     };
   }
 }

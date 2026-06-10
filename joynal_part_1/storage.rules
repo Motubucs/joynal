@@ -1,0 +1,39 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // AI temporary screenshots (JOY assistant)
+    match /ai_temp/{allPaths=**} {
+      allow write: if request.auth != null
+                   && request.resource.size < 5 * 1024 * 1024;
+      allow read: if false;
+      allow delete: if request.auth != null;
+    }
+
+    // Journal canvas images
+    match /journal_images/{userId}/{allPaths=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /journal_drawings/{userId}/{allPaths=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /journal_thumbnails/{userId}/{allPaths=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Reusable image library (uploads panel)
+    match /user_library_images/{userId}/{allPaths=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Profile photo (object at pfp/{userId})
+    match /pfp/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

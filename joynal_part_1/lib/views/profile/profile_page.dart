@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../../controllers/profile_controller.dart';
 import '../../controllers/journal_controller.dart';
 import '../../controllers/showcase_controller.dart';
@@ -13,11 +15,15 @@ import 'settings_page.dart';
 class ProfilePage extends StatefulWidget {
   final bool showWelcome;
   final String? targetUid; // If null, show current user's profile
+  final String? placeholderName;
+  final String? placeholderAvatarUrl;
 
   const ProfilePage({
     super.key, 
     this.showWelcome = false,
     this.targetUid,
+    this.placeholderName,
+    this.placeholderAvatarUrl,
   });
 
   @override
@@ -36,14 +42,14 @@ class _ProfilePageState extends State<ProfilePage> {
   final _nameController = TextEditingController();
   final _bioController = TextEditingController();
 
-  String _selectedAccentHex = 'FF8C52FF';
+  String _selectedAccentHex = 'FFFF6D2E';
   String _profileImageUrl = '';
   bool _isSaving = false;
   bool _loaded = false;
 
   // Predefined accent color palette
   final List<Map<String, dynamic>> _colorOptions = [
-    {'label': 'Purple', 'hex': 'FF8C52FF'},
+    {'label': 'Orange', 'hex': 'FFFF6D2E'},
     {'label': 'Cyan', 'hex': 'FF5CE1E6'},
     {'label': 'Rose', 'hex': 'FFFF5C8A'},
     {'label': 'Amber', 'hex': 'FFFFB347'},
@@ -63,7 +69,7 @@ class _ProfilePageState extends State<ProfilePage> {
       _bioController.text = profile.bio;
       _selectedAccentHex = profile.accentColorHex.isNotEmpty 
           ? profile.accentColorHex 
-          : 'FF8C52FF';
+          : 'FFFF6D2E';
       _profileImageUrl = profile.profileImageUrl;
       _loaded = true;
     }
@@ -95,10 +101,26 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _saveProfile() async {
     if (!_formKey.currentState!.validate()) return;
+    
+    final name = _nameController.text.trim();
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Username cannot be empty.')));
+      return;
+    }
+    
     setState(() => _isSaving = true);
     try {
+      final isTaken = await _controller.isUsernameTaken(name);
+      if (isTaken) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Username is already taken.')));
+          setState(() => _isSaving = false);
+        }
+        return;
+      }
+
       await _controller.updateProfile(
-        name: _nameController.text.trim(),
+        name: name,
         bio: _bioController.text.trim(),
         accentColorHex: _selectedAccentHex,
       );
@@ -111,6 +133,7 @@ class _ProfilePageState extends State<ProfilePage> {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
         );
+        Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {
@@ -130,19 +153,16 @@ class _ProfilePageState extends State<ProfilePage> {
     _isOwner = _profileUid == AuthService().currentUser?.uid;
 
     if (widget.showWelcome && _isOwner && !_hasShownWelcomeThisSession) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _showWelcomeMessage();
-        _hasShownWelcomeThisSession = true;
-      });
+      // Welcome message moved to StreamBuilder to capture correct color
     }
   }
 
-  void _showWelcomeMessage() {
+  void _showWelcomeMessage(String hex) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text('Welcome back!'),
+        content: const Text('Welcome back!', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: _hexToColor(_selectedAccentHex),
+        backgroundColor: _hexToColor(hex),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
@@ -160,20 +180,48 @@ class _ProfilePageState extends State<ProfilePage> {
     return StreamBuilder<UserModel>(
       stream: _controller.getUserProfile(_profileUid),
       builder: (context, snapshot) {
+        if (snapshot.hasData && widget.showWelcome && _isOwner && !_hasShownWelcomeThisSession) {
+          _hasShownWelcomeThisSession = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _showWelcomeMessage(snapshot.data!.accentColorHex);
+          });
+        }
         if (!snapshot.hasData) {
+          if (widget.placeholderName != null || widget.placeholderAvatarUrl != null) {
+            final dummyProfile = UserModel(
+              uid: widget.targetUid ?? '',
+              email: '',
+              name: widget.placeholderName ?? 'Loading...',
+              bio: '',
+              accentColorHex: 'FFFF6D2E',
+              profileImageUrl: widget.placeholderAvatarUrl ?? '',
+            );
+            return _buildProfileView(dummyProfile, Theme.of(context), true);
+          }
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
         
         final profile = snapshot.data!;
-        _loadProfile(profile);
-
-        final accentColor = _hexToColor(_selectedAccentHex);
-        
         final theme = Theme.of(context);
-        
-        return Scaffold(
-          backgroundColor: theme.scaffoldBackgroundColor,
-          body: CustomScrollView(
+        return _buildProfileView(profile, theme, false);
+      },
+    );
+  }
+
+  Widget _buildProfileView(UserModel profile, ThemeData theme, bool isLoading) {
+    if (!isLoading) _loadProfile(profile);
+
+    final accentColor = _hexToColor(isLoading ? 'FF6D2E' : _selectedAccentHex);
+
+    return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
+          body: RefreshIndicator(
+          onRefresh: () async {
+            // Re-trigger load by causing a small state change or just delay
+            setState(() {});
+            await Future.delayed(const Duration(milliseconds: 500));
+          },
+          child: CustomScrollView(
             slivers: [
               // Collapsible header with accent color gradient
               SliverAppBar(
@@ -234,6 +282,10 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                         const SizedBox(height: 12),
                         _buildStats(profile),
+                        if (isLoading) const Padding(
+                          padding: EdgeInsets.all(16.0),
+                          child: CircularProgressIndicator(color: Colors.white),
+                        ),
                       ],
                     ),
                   ),
@@ -327,9 +379,8 @@ class _ProfilePageState extends State<ProfilePage> {
               const SliverToBoxAdapter(child: SizedBox(height: 100)),
             ],
           ),
-        );
-      },
-    );
+        ),
+      );
   }
 
   Widget _buildProfileAvatar(Color accentColor) {
@@ -338,7 +389,7 @@ class _ProfilePageState extends State<ProfilePage> {
         _profileImageUrl.isNotEmpty
             ? CircleAvatar(
                 radius: 50,
-                backgroundImage: NetworkImage(_profileImageUrl),
+                backgroundImage: CachedNetworkImageProvider(_profileImageUrl),
                 backgroundColor: Colors.white.withOpacity(0.3),
               )
             : CircleAvatar(
@@ -449,6 +500,8 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _buildJournalThumbnail(ShowcaseThumbnail thumb, Color accentColor) {
+    final displayUrl = thumb.lowResThumbnailUrl.isNotEmpty ? thumb.lowResThumbnailUrl : thumb.thumbnailUrl;
+
     return GestureDetector(
       onTap: () {
         showDialog(
@@ -463,8 +516,8 @@ class _ProfilePageState extends State<ProfilePage> {
         decoration: BoxDecoration(
           color: Colors.grey[200],
           borderRadius: BorderRadius.circular(12),
-          image: thumb.thumbnailUrl.isNotEmpty
-              ? DecorationImage(image: NetworkImage(thumb.thumbnailUrl), fit: BoxFit.cover)
+          image: displayUrl.isNotEmpty
+              ? DecorationImage(image: CachedNetworkImageProvider(displayUrl), fit: BoxFit.cover)
               : null,
           boxShadow: [
             BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 4, offset: const Offset(0, 2)),
@@ -472,7 +525,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         child: Stack(
           children: [
-            if (thumb.thumbnailUrl.isEmpty)
+            if (displayUrl.isEmpty)
               Center(child: Icon(Icons.menu_book, color: Colors.grey[400])),
             Positioned(
               bottom: 0,
@@ -664,18 +717,22 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   InputDecoration _inputDecoration(String hint, IconData icon) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    
     return InputDecoration(
       hintText: hint,
-      prefixIcon: Icon(icon, color: Colors.grey[400]),
+      hintStyle: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.5)),
+      prefixIcon: Icon(icon, color: theme.colorScheme.onSurface.withOpacity(0.5)),
       filled: true,
-      fillColor: Colors.grey[50],
+      fillColor: isDark ? theme.colorScheme.surfaceContainerHighest : Colors.grey[50],
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: Colors.grey[200]!),
+        borderSide: BorderSide(color: isDark ? Colors.transparent : Colors.grey[200]!),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: Colors.grey[200]!),
+        borderSide: BorderSide(color: isDark ? Colors.transparent : Colors.grey[200]!),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),

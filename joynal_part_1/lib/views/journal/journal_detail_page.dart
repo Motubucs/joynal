@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../../../models/journal_model.dart';
 import '../../../controllers/journal_controller.dart';
 import 'journal_canvas_page.dart';
@@ -136,17 +137,20 @@ class _JournalDetailPageState extends State<JournalDetailPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Thumbnail
-            Container(
-              height: 300,
-              width: double.infinity,
-              color: Colors.grey[100],
-              child: _currentJournal.thumbnailUrl.isNotEmpty
-                  ? Image.network(
-                      _currentJournal.thumbnailUrl,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => _fallbackIcon(),
-                    )
-                  : _fallbackIcon(),
+            GestureDetector(
+              onTap: _showThumbnailPreview,
+              child: Container(
+                height: 300,
+                width: double.infinity,
+                color: Colors.grey[100],
+                child: _currentJournal.thumbnailUrl.isNotEmpty
+                    ? CachedNetworkImage(
+                        imageUrl: _currentJournal.thumbnailUrl,
+                        fit: BoxFit.cover,
+                        errorWidget: (context, url, error) => _fallbackIcon(),
+                      )
+                    : _fallbackIcon(),
+              ),
             ),
             
             // Inline Editable Title
@@ -232,6 +236,27 @@ class _JournalDetailPageState extends State<JournalDetailPage> {
                           ],
                         ),
                       ),
+                      if (_currentJournal.isPublic) ...[
+                        const SizedBox(width: 16),
+                        Row(
+                          children: [
+                            Switch(
+                              value: _currentJournal.allowRemix,
+                              activeColor: theme.colorScheme.primary,
+                              onChanged: (val) async {
+                                setState(() => _isSaving = true);
+                                try {
+                                  await _controller.updateJournalRemixStatus(_currentJournal.id, val);
+                                  setState(() => _currentJournal = _currentJournal.copyWith(allowRemix: val));
+                                } finally {
+                                  setState(() => _isSaving = false);
+                                }
+                              },
+                            ),
+                            const Text('Allow Remix'),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                   
@@ -293,6 +318,38 @@ class _JournalDetailPageState extends State<JournalDetailPage> {
             style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.4), fontWeight: FontWeight.bold),
           )
         ],
+      ),
+    );
+  }
+
+  void _showThumbnailPreview() {
+    if (_currentJournal.thumbnailUrl.isEmpty) return;
+
+    showDialog(
+      context: context,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: EdgeInsets.zero,
+        child: Stack(
+          children: [
+            InteractiveViewer(
+              child: CachedNetworkImage(
+                imageUrl: _currentJournal.thumbnailUrl,
+                fit: BoxFit.contain,
+                width: double.infinity,
+                height: double.infinity,
+              ),
+            ),
+            Positioned(
+              top: 16,
+              right: 16,
+              child: IconButton(
+                icon: const Icon(Icons.close, color: Colors.white, size: 30),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

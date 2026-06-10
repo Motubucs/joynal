@@ -15,14 +15,14 @@ class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin
   static bool _hasAnimatedThisSession = false;
   
   bool _animationCompleted = false;
+  bool _isLoading = true;
   UserModel? _profile;
 
   late AnimationController _controller;
   late Animation<double> _logoFadeOut;
-  late Animation<double> _profileFadeIn;
+  late Animation<double> _dashboardFadeIn;
+  late Animation<Offset> _dashboardSlideUp;
   late Animation<Color?> _bgColorAnimation;
-  late Animation<Offset> _profileMove;
-  late Animation<double> _contentFadeIn;
 
   @override
   void initState() {
@@ -30,39 +30,31 @@ class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin
     
     if (_hasAnimatedThisSession) {
       _animationCompleted = true;
+      _isLoading = false;
       return;
     }
 
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 3000), // Total sequence duration
+      duration: const Duration(milliseconds: 2000),
     );
 
-    // 0.0 - 0.2: Fade out logo
+    // 0.0 - 0.4: Fade out logo
     _logoFadeOut = Tween<double>(begin: 1.0, end: 0.0).animate(
-      CurvedAnimation(parent: _controller, curve: const Interval(0.0, 0.2, curve: Curves.easeOut)),
+      CurvedAnimation(parent: _controller, curve: const Interval(0.0, 0.4, curve: Curves.easeOut)),
     );
 
-    // 0.2 - 0.4: Fade in profile picture + bg color transition
-    _profileFadeIn = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: const Interval(0.2, 0.4, curve: Curves.easeIn)),
+    // 0.4 - 1.0: Fade in dashboard
+    _dashboardFadeIn = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _controller, curve: const Interval(0.4, 1.0, curve: Curves.easeOut)),
     );
 
-    // BG color will be initialized once we load the user profile
+    // 0.4 - 1.0: Slide up dashboard
+    _dashboardSlideUp = Tween<Offset>(begin: const Offset(0, 0.1), end: Offset.zero).animate(
+      CurvedAnimation(parent: _controller, curve: const Interval(0.4, 1.0, curve: Curves.easeOutCubic)),
+    );
+
     _bgColorAnimation = AlwaysStoppedAnimation<Color?>(const Color(0xFF121212));
-
-    // 0.6 - 0.8: Move profile picture up to header position
-    _profileMove = Tween<Offset>(
-      begin: Offset.zero,
-      end: const Offset(0, -0.4), // Approximate translation up (depends on screen size)
-    ).animate(
-      CurvedAnimation(parent: _controller, curve: const Interval(0.6, 0.8, curve: Curves.easeInOutCubic)),
-    );
-
-    // 0.8 - 1.0: Fade in dashboard content
-    _contentFadeIn = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: const Interval(0.8, 1.0, curve: Curves.easeIn)),
-    );
 
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed) {
@@ -73,31 +65,37 @@ class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin
       }
     });
 
-    _loadProfileAndAnimate();
+    _loadDataAndAnimate();
   }
 
-  Future<void> _loadProfileAndAnimate() async {
+  Future<void> _loadDataAndAnimate() async {
     final uid = AuthService().currentUser?.uid;
     if (uid != null) {
-      final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
-      if (doc.exists && mounted) {
-        final profile = UserModel.fromFirestore(doc);
-        setState(() {
-          _profile = profile;
-          final accentColor = Color(int.parse(profile.accentColorHex, radix: 16));
-          _bgColorAnimation = ColorTween(
-            begin: const Color(0xFF121212),
-            end: accentColor,
-          ).animate(
-            CurvedAnimation(parent: _controller, curve: const Interval(0.2, 0.4, curve: Curves.easeIn)),
-          );
-        });
+      try {
+        final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+        if (doc.exists && mounted) {
+          final profile = UserModel.fromFirestore(doc);
+          setState(() {
+            _profile = profile;
+            final accentColor = Color(int.parse(profile.accentColorHex, radix: 16));
+            _bgColorAnimation = ColorTween(
+              begin: const Color(0xFF121212),
+              end: accentColor,
+            ).animate(
+              CurvedAnimation(parent: _controller, curve: const Interval(0.0, 0.4, curve: Curves.easeIn)),
+            );
+          });
+        }
+      } catch (e) {
+        debugPrint("Error loading profile: $e");
       }
     }
     
-    // Slight delay to simulate loading or ensure rendering before starting
-    await Future.delayed(const Duration(milliseconds: 500));
+    // Simulate slight loading to ensure data fetches like thumbnails have a moment
+    await Future.delayed(const Duration(milliseconds: 800));
+    
     if (mounted) {
+      setState(() => _isLoading = false);
       _controller.forward();
     }
   }
@@ -117,48 +115,45 @@ class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin
     }
 
     return Scaffold(
+      backgroundColor: const Color(0xFF121212),
       body: AnimatedBuilder(
         animation: _controller,
         builder: (context, child) {
           return Container(
             color: _bgColorAnimation.value ?? const Color(0xFF121212),
             child: Stack(
+              fit: StackFit.expand,
               children: [
-                // Real content fading in
-                Opacity(
-                  opacity: _contentFadeIn.value,
-                  child: const DashboardPage(),
-                ),
-
-                // Splash Logo fading out
-                if (_logoFadeOut.value > 0)
-                  Center(
-                    child: Transform.translate(
-                      offset: const Offset(0, -60), // Nudge up slightly to center the top part of the logo visually
-                      child: Opacity(
-                        opacity: _logoFadeOut.value,
-                        child: Image.asset(
-                          'assets/JOYNAL_splash_icon_NEW.png',
-                          width: 300,
-                          height: 300,
-                          fit: BoxFit.contain,
-                        ),
-                      ),
+                // Real content fading and sliding in
+                if (!_isLoading)
+                  SlideTransition(
+                    position: _dashboardSlideUp,
+                    child: FadeTransition(
+                      opacity: _dashboardFadeIn,
+                      child: const DashboardPage(),
                     ),
                   ),
 
-                // Profile picture fading in and moving up
-                if (_profile != null && _logoFadeOut.value < 1.0 && _contentFadeIn.value < 1.0)
+                // Splash Logo & Spinner fading out
+                if (_logoFadeOut.value > 0)
                   Center(
-                    child: Transform.translate(
-                      // Magic offset to transition from center of screen to header avatar position
-                      offset: Offset(
-                        _profileMove.value.dx * MediaQuery.of(context).size.width,
-                        _profileMove.value.dy * MediaQuery.of(context).size.height,
-                      ),
-                      child: Opacity(
-                        opacity: _profileFadeIn.value,
-                        child: _buildAvatar(),
+                    child: Opacity(
+                      opacity: _logoFadeOut.value,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Image.asset(
+                            'assets/JOYNAL_splash_icon_NEW.png',
+                            width: 250,
+                            height: 250,
+                            fit: BoxFit.contain,
+                          ),
+                          const SizedBox(height: 40),
+                          if (_isLoading)
+                            const CircularProgressIndicator(
+                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white54),
+                            ),
+                        ],
                       ),
                     ),
                   ),
@@ -168,24 +163,5 @@ class _AppShellState extends State<AppShell> with SingleTickerProviderStateMixin
         },
       ),
     );
-  }
-
-  Widget _buildAvatar() {
-    if (_profile!.profileImageUrl.isNotEmpty) {
-      return CircleAvatar(
-        radius: 50,
-        backgroundImage: NetworkImage(_profile!.profileImageUrl),
-        backgroundColor: Colors.white.withOpacity(0.3),
-      );
-    } else {
-      return CircleAvatar(
-        radius: 50,
-        backgroundColor: Colors.white.withOpacity(0.3),
-        child: Text(
-          _profile!.name.isNotEmpty ? _profile!.name[0].toUpperCase() : 'J',
-          style: const TextStyle(fontSize: 40, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-      );
-    }
   }
 }

@@ -1,9 +1,12 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:image/image.dart' as img;
 import '../models/journal_model.dart';
 import '../models/showcase_thumbnail_model.dart';
 import '../models/user_model.dart';
+import '../models/user_uploaded_image.dart';
 import '../services/auth_service.dart';
 
 class JournalController {
@@ -59,13 +62,31 @@ class JournalController {
     return entry;
   }
 
-  // Save (overwrite) all elements in a journal
   Future<void> saveJournal(JournalEntry entry) async {
-    await _journals.doc(entry.id).update({
+    final batch = _firestore.batch();
+    batch.update(_journals.doc(entry.id), {
       'elements': entry.elements.map((e) => e.toMap()).toList(),
       'title': entry.title,
+      'thumbnailUrl': entry.thumbnailUrl,
+      'lowResThumbnailUrl': entry.lowResThumbnailUrl,
       'updatedAt': FieldValue.serverTimestamp(),
     });
+    
+    try {
+      final showcaseRef = _firestore.collection('showcase_thumbnails').doc(entry.id);
+      final showcaseDoc = await showcaseRef.get();
+      if (showcaseDoc.exists) {
+        batch.update(showcaseRef, {
+          'thumbnailUrl': entry.thumbnailUrl,
+          'lowResThumbnailUrl': entry.lowResThumbnailUrl,
+          'title': entry.title,
+        });
+      }
+    } catch (e) {
+      print('Error checking/updating showcase thumbnail: $e');
+    }
+    
+    await batch.commit();
   }
 
   // Rename a journal
@@ -98,13 +119,14 @@ class JournalController {
       'updatedAt': FieldValue.serverTimestamp(),
     });
 
-    // 2. Create/Update showcase thumbnail
     final thumb = ShowcaseThumbnail(
       id: entry.id,
       userId: _uid,
       authorName: user.name,
+      authorProfileImageUrl: user.profileImageUrl,
       title: entry.title,
       thumbnailUrl: entry.thumbnailUrl, // Assuming thumbnail was generated/uploaded
+      lowResThumbnailUrl: entry.lowResThumbnailUrl,
       likesCount: 0,
       commentsCount: 0,
       date: entry.date,
@@ -112,6 +134,23 @@ class JournalController {
     );
     batch.set(_firestore.collection('showcase_thumbnails').doc(entry.id), thumb.toMap());
 
+    await batch.commit();
+  }
+
+  Future<void> updateJournalRemixStatus(String journalId, bool allowRemix) async {
+    final batch = _firestore.batch();
+    batch.update(_journals.doc(journalId), {
+      'allowRemix': allowRemix,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    
+    final showcaseRef = _firestore.collection('showcase_thumbnails').doc(journalId);
+    final showcaseDoc = await showcaseRef.get();
+    if (showcaseDoc.exists) {
+      batch.update(showcaseRef, {
+        'allowRemix': allowRemix,
+      });
+    }
     await batch.commit();
   }
 
@@ -141,10 +180,146 @@ class JournalController {
   String generateElementId() =>
       DateTime.now().millisecondsSinceEpoch.toString();
 
-  // Stub for uploadJournalThumbnail to resolve build error
-  Future<String> uploadJournalThumbnail(dynamic pngBytes, String journalId) async {
-    // TODO: Implement actual upload logic
-    // For now, just return an empty string or a placeholder URL
-    return '';
+  Future<String> uploadJournalThumbnail(Uint8List imageBytes, String journalId, {bool isLowRes = false}) async {
+    final suffix = isLowRes ? '_low' : '';
+    final path = 'journal_thumbnails/$_uid/$journalId$suffix.jpg';
+    print('THUMBNAIL UPLOAD: Starting upload to path: $path (uid: $_uid)');
+    try {
+      final jpegBytes = _encodeJpeg(imageBytes, quality: isLowRes ? 75 : 90);
+      final ref = _storage.ref(path);
+      final metadata = SettableMetadata(contentType: 'image/jpeg');
+      await ref.putData(jpegBytes, metadata);
+      final downloadUrl = await ref.getDownloadURL();
+      print('THUMBNAIL UPLOAD: Success! URL: $downloadUrl');
+      return downloadUrl;
+    } catch (e) {
+      print('THUMBNAIL UPLOAD ERROR: Failed uploading to $path. Error: $e');
+      return '';
+    }
+  }
+
+  Uint8List _encodeJpeg(Uint8List imageBytes, {int quality = 90}) {
+    final decodedImage = img.decodeImage(imageBytes);
+    if (decodedImage == null) {
+      throw Exception('Failed to decode image bytes for JPEG encoding.');
+    }
+    final encoded = img.encodeJpg(decodedImage, quality: quality);
+    return Uint8List.fromList(encoded);
+  }
+
+  // ─────────────────────────────────────────────
+  // User Uploaded Images (for reusable image library)
+  // ─────────────────────────────────────────────
+
+  CollectionReference get _userUploadedImages =>
+      _firestore.collection('user_uploaded_images');
+
+  List<UserUploadedImage> _sortUploadedImages(List<UserUploadedImage> images) {
+    images.sort((a, b) => b.uploadedAt.compareTo(a.uploadedAt));
+    return images;
+  }
+
+  // Get all uploaded images for the current user, ordered by most recent first
+  Future<List<UserUploadedImage>> getUserUploadedImages() async {
+    final snap = await _userUploadedImages
+        .where('userId', isEqualTo: _uid)
+        .get();
+    return _sortUploadedImages(
+      snap.docs.map((d) => UserUploadedImage.fromFirestore(d)).toList(),
+    );
+  }
+
+  // Stream of user's uploaded images for real-time updates
+  Stream<List<UserUploadedImage>> streamUserUploadedImages() {
+    return _userUploadedImages
+        .where('userId', isEqualTo: _uid)
+        .snapshots()
+        .map((snap) => _sortUploadedImages(
+              snap.docs.map((d) => UserUploadedImage.fromFirestore(d)).toList(),
+            ));
+  }
+
+  // Save image metadata after successful upload
+  Future<UserUploadedImage> saveUploadedImageMetadata({
+    required String imageUrl,
+    required String storagePath,
+    required double width,
+    required double height,
+  }) async {
+    final doc = _userUploadedImages.doc();
+    final image = UserUploadedImage(
+      id: doc.id,
+      userId: _uid,
+      imageUrl: imageUrl,
+      storagePath: storagePath,
+      uploadedAt: DateTime.now(),
+      width: width,
+      height: height,
+    );
+    await doc.set(image.toFirestore());
+    return image;
+  }
+
+  ({double width, double height}) _readImageDimensions(File imageFile) {
+    try {
+      final bytes = imageFile.readAsBytesSync();
+      final decoded = img.decodeImage(bytes);
+      if (decoded != null && decoded.width > 0 && decoded.height > 0) {
+        return (width: decoded.width.toDouble(), height: decoded.height.toDouble());
+      }
+    } catch (e) {
+      print('Could not read image dimensions: $e');
+    }
+    return (width: 280, height: 200);
+  }
+
+  // Upload image to user library with progress callback
+  Future<UserUploadedImage> uploadImageToUserLibrary(
+    File imageFile, {
+    required Function(double) onProgress,
+  }) async {
+    final dimensions = _readImageDimensions(imageFile);
+    final elementId = DateTime.now().millisecondsSinceEpoch.toString();
+    final storagePath = 'user_library_images/$_uid/$elementId.jpg';
+    final ref = _storage.ref(storagePath);
+
+    try {
+      final uploadTask = ref.putFile(imageFile);
+      uploadTask.snapshotEvents.listen(
+        (snapshot) {
+          final total = snapshot.totalBytes;
+          if (total <= 0) return;
+          onProgress(snapshot.bytesTransferred / total);
+        },
+        onError: (_) {},
+      );
+
+      await uploadTask;
+      final downloadUrl = await ref.getDownloadURL();
+
+      return await saveUploadedImageMetadata(
+        imageUrl: downloadUrl,
+        storagePath: storagePath,
+        width: dimensions.width,
+        height: dimensions.height,
+      );
+    } catch (e) {
+      print('Error uploading image to user library: $e');
+      rethrow;
+    }
+  }
+
+  // Delete uploaded image metadata
+  Future<void> deleteUploadedImage(String imageId, String storagePath) async {
+    try {
+      // Delete from Firestore
+      await _userUploadedImages.doc(imageId).delete();
+
+      // Delete from Storage
+      await _storage.ref(storagePath).delete();
+    } catch (e) {
+      print('Error deleting uploaded image: $e');
+      rethrow;
+    }
   }
 }

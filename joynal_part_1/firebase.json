@@ -1,1 +1,37 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"joynal-36fff","appId":"1:991172288230:android:b8b74d588a71ac5872e527","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"joynal-36fff","configurations":{"android":"1:991172288230:android:b8b74d588a71ac5872e527","ios":"1:991172288230:ios:63dacccbcde195dc72e527","macos":"1:991172288230:ios:63dacccbcde195dc72e527","web":"1:991172288230:web:302600ef5216118d72e527","windows":"1:991172288230:web:24a8af7e0e8aad7672e527"}}}}}}
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
+  "functions": {
+    "predeploy": ["npm --prefix \"$RESOURCE_DIR\" run build"],
+    "source": "functions",
+    "runtime": "nodejs18"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "joynal-36fff",
+          "appId": "1:991172288230:android:b8b74d588a71ac5872e527",
+          "fileOutput": "android/app/google-services.json"
+        }
+      }
+    },
+    "dart": {
+      "lib/firebase_options.dart": {
+        "projectId": "joynal-36fff",
+        "configurations": {
+          "android": "1:991172288230:android:b8b74d588a71ac5872e527",
+          "ios": "1:991172288230:ios:63dacccbcde195dc72e527",
+          "macos": "1:991172288230:ios:63dacccbcde195dc72e527",
+          "web": "1:991172288230:web:302600ef5216118d72e527",
+          "windows": "1:991172288230:web:24a8af7e0e8aad7672e527"
+        }
+      }
+    }
+  }
+}}

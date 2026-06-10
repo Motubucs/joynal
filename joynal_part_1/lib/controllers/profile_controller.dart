@@ -22,11 +22,14 @@ class ProfileController {
     return _firestore
         .collection('showcase_thumbnails')
         .where('userId', isEqualTo: uid)
-        .orderBy('date', descending: true)
         .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) => ShowcaseThumbnail.fromFirestore(doc))
-            .toList());
+        .map((snapshot) {
+          final list = snapshot.docs
+              .map((doc) => ShowcaseThumbnail.fromFirestore(doc))
+              .toList();
+          list.sort((a, b) => b.date.compareTo(a.date));
+          return list;
+        });
   }
 
   Future<void> followUser(String targetUid) async {
@@ -83,6 +86,20 @@ class ProfileController {
     await _firestore.collection('users').doc(_uid).update({
       'mutedUids': FieldValue.arrayUnion([targetUid]),
     });
+  }
+
+  Future<bool> isUsernameTaken(String username) async {
+    final snapshot = await _firestore
+        .collection('users')
+        .where('name', isEqualTo: username)
+        .limit(1)
+        .get();
+    
+    if (snapshot.docs.isNotEmpty) {
+      final doc = snapshot.docs.first;
+      if (doc.id != _uid) return true;
+    }
+    return false;
   }
 
   Future<void> updateProfile({

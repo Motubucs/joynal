@@ -5,7 +5,7 @@ class UserModel {
   final String email;
   final String name;
   final String bio;
-  final String accentColorHex; // E.g., 'FF8C52FF'
+  final String accentColorHex; // E.g., 'FFFF6D2E'
   final String profileImageUrl;
   final bool isAdmin;
   final bool isBanned;
@@ -38,7 +38,7 @@ class UserModel {
       email: data['email'] ?? '',
       name: data['name'] ?? '',
       bio: data['bio'] ?? '',
-      accentColorHex: data['accentColorHex'] ?? 'FF8C52FF',
+      accentColorHex: data['accentColorHex'] ?? 'FFFF6D2E',
       profileImageUrl: data['profileImageUrl'] ?? '',
       isAdmin: data['isAdmin'] ?? false,
       isBanned: data['isBanned'] ?? false,

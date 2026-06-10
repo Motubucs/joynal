@@ -92,33 +92,27 @@ class _EventDialogState extends State<EventDialog> {
               cursorColor: theme.colorScheme.primary,
             ),
             const SizedBox(height: 16),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text('Reminder Time', style: TextStyle(color: theme.colorScheme.onSurface)),
-              subtitle: Text(
-                _reminderTime != null ? DateFormat('h:mm a').format(_reminderTime!) : 'None',
-                style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6)),
-              ),
-              trailing: Icon(Icons.access_time, color: theme.colorScheme.onSurface),
-              onTap: _pickTime,
-            ),
-            if (!isEditing) ...[
-              const Divider(height: 32),
-              OutlinedButton.icon(
-                onPressed: () {
-                  // Placeholder for Journal Module
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Journal Module coming soon!')),
-                  );
-                },
-                icon: Icon(Icons.edit_document, color: theme.colorScheme.onSurface),
-                label: Text('Create Journal Instead', style: TextStyle(color: theme.colorScheme.onSurface)),
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: theme.colorScheme.onSurface.withOpacity(0.1)),
-                  minimumSize: const Size.fromHeight(40),
+            Container(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFFFA650), Color(0xFFFF6D2E)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
+                borderRadius: BorderRadius.circular(14),
               ),
-            ]
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                title: const Text('Reminder Time', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                subtitle: Text(
+                  _reminderTime != null ? DateFormat('h:mm a').format(_reminderTime!) : 'None',
+                  style: const TextStyle(color: Colors.white70),
+                ),
+                trailing: const Icon(Icons.access_time, color: Colors.white),
+                onTap: _pickTime,
+              ),
+            ),
+
           ],
         ),
       ),

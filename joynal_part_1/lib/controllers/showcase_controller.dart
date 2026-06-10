@@ -115,8 +115,16 @@ class ShowcaseController {
     return _firestore
         .collection('comments')
         .where('journalId', isEqualTo: journalId)
-        .orderBy('timestamp', descending: true)
         .snapshots()
-        .map((snap) => snap.docs.map((d) => d.data()).toList());
+        .map((snap) {
+          final list = snap.docs.map((d) => d.data()).toList();
+          list.sort((a, b) {
+            final aTime = a['timestamp'] as Timestamp?;
+            final bTime = b['timestamp'] as Timestamp?;
+            if (aTime == null || bTime == null) return 0;
+            return bTime.compareTo(aTime);
+          });
+          return list;
+        });
   }
 }

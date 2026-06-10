@@ -31,6 +31,24 @@ class Event {
     );
   }
 
+  Event copyWith({
+    String? id,
+    String? userId,
+    String? title,
+    DateTime? date,
+    DateTime? reminderTime,
+    bool? isCompleted,
+  }) {
+    return Event(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      title: title ?? this.title,
+      date: date ?? this.date,
+      reminderTime: reminderTime ?? this.reminderTime,
+      isCompleted: isCompleted ?? this.isCompleted,
+    );
+  }
+
   Map<String, dynamic> toMap() {
     return {
       'userId': userId,

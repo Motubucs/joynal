@@ -1,14 +1,19 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 import '../../controllers/journal_controller.dart';
 import '../../models/journal_model.dart';
 import '../../models/journal_element.dart';
+import '../../models/user_uploaded_image.dart';
+import '../../widgets/joy_assistant_widget.dart';
 
 // ─────────────────────────────────────────────
 // Stroke data for pen tool
@@ -64,7 +69,7 @@ class _StrokePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     for (final stroke in [...strokes, if (currentStroke != null) currentStroke!]) {
-      if (stroke.points.length < 2) continue;
+      if (stroke.points.isEmpty) continue;
       final paint = Paint()
         ..color = stroke.isEraser ? const Color(0xFFFAF9F6) : stroke.color
         ..strokeWidth = stroke.width
@@ -73,18 +78,16 @@ class _StrokePainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..blendMode = stroke.isEraser ? BlendMode.clear : BlendMode.srcOver;
 
-      final path = Path()..moveTo(stroke.points.first.dx, stroke.points.first.dy);
-      for (int i = 1; i < stroke.points.length; i++) {
-        path.lineTo(stroke.points[i].dx, stroke.points[i].dy);
-      }
+      final smoothPath = _buildSmoothPath(stroke.points);
+      if (smoothPath == null) continue;
 
       // Apply stroke style (texture)
       if (stroke.style == StrokeStyle.dashed) {
-        _drawDashedPath(canvas, path, paint);
+        _drawDashedPath(canvas, smoothPath, paint);
       } else if (stroke.style == StrokeStyle.dotted) {
-        _drawDottedPath(canvas, path, paint);
+        _drawDottedPath(canvas, smoothPath, paint);
       } else {
-        canvas.drawPath(path, paint);
+        canvas.drawPath(smoothPath, paint);
       }
     }
   }
@@ -119,6 +122,27 @@ class _StrokePainter extends CustomPainter {
         distance += dotSpacing;
       }
     }
+  }
+
+  Path? _buildSmoothPath(List<Offset> points) {
+    if (points.isEmpty) return null;
+    if (points.length == 1) {
+      return Path()..addOval(Rect.fromCircle(center: points.first, radius: 0.5));
+    }
+
+    final path = Path();
+    path.moveTo(points.first.dx, points.first.dy);
+
+    for (var i = 1; i < points.length; i++) {
+      final previous = points[i - 1];
+      final current = points[i];
+      final midPoint = Offset((previous.dx + current.dx) / 2, (previous.dy + current.dy) / 2);
+      path.quadraticBezierTo(previous.dx, previous.dy, midPoint.dx, midPoint.dy);
+    }
+
+    // Ensure the path reaches the final point cleanly.
+    path.lineTo(points.last.dx, points.last.dy);
+    return path;
   }
 
   @override
@@ -156,6 +180,7 @@ class _JournalCanvasPageState extends State<JournalCanvasPage> with TickerProvid
   // Elements
   List<JournalElement> _elements = [];
   String? _selectedElementId;
+  JournalElement? _clipboardElement;
 
   // Drawing
   List<DrawnStroke> _strokes = [];
@@ -164,6 +189,9 @@ class _JournalCanvasPageState extends State<JournalCanvasPage> with TickerProvid
   double _penWidth = 4.0;
   bool _isEraser = false;
   StrokeStyle _strokeStyle = StrokeStyle.solid;
+  bool _showUploadsPopup = false;
+  final List<_UploadProgressItem> _uploadingItems = [];
+  int _uploadsRefreshKey = 0;
 
   // Text tool state
   Color _textColor = Colors.black;
@@ -236,6 +264,26 @@ class _JournalCanvasPageState extends State<JournalCanvasPage> with TickerProvid
     }
   }
 
+  String _extractJournalText() {
+    final textElements = _elements.where((e) => e.type == JournalElementType.text);
+    final textContent = textElements.map((e) => e.content.trim()).where((t) => t.isNotEmpty).join('\n');
+    return textContent.isNotEmpty ? textContent : 'No additional journal text available.';
+  }
+
+  Future<Uint8List?> _captureJournalScreenshot() async {
+    try {
+      await Future.delayed(const Duration(milliseconds: 50));
+      final boundary = _canvasBoundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) return null;
+      final image = await boundary.toImage(pixelRatio: 1.5);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      return byteData?.buffer.asUint8List();
+    } catch (e) {
+      debugPrint('AI screenshot capture failed: $e');
+      return null;
+    }
+  }
+
   void _eraserRemoveStrokes(Offset position) {
     // Remove any stroke that the eraser touches
     const eraserRadius = 20.0;
@@ -251,22 +299,36 @@ class _JournalCanvasPageState extends State<JournalCanvasPage> with TickerProvid
   }
 
   Future<void> _save() async {
-    setState(() => _isSaving = true);
+    setState(() {
+      _isSaving = true;
+      _selectedElementId = null;
+    });
     try {
       // Capture thumbnail
       String? thumbnailUrl;
+      String? lowResThumbnailUrl;
       try {
+        await Future.delayed(const Duration(milliseconds: 150)); // Ensure render is complete
         final boundary = _canvasBoundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
         if (boundary != null) {
-          final image = await boundary.toImage(pixelRatio: 1.0);
-          final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-          if (byteData != null) {
-            final pngBytes = byteData.buffer.asUint8List();
-            thumbnailUrl = await _controller.uploadJournalThumbnail(pngBytes, _journal.id);
+          final highResImage = await boundary.toImage(pixelRatio: 1.5);
+          final highResByteData = await highResImage.toByteData(format: ui.ImageByteFormat.png);
+          if (highResByteData != null) {
+            final pngBytes = highResByteData.buffer.asUint8List();
+            final url = await _controller.uploadJournalThumbnail(pngBytes, _journal.id);
+            if (url.isNotEmpty) thumbnailUrl = url;
+          }
+          
+          final lowResImage = await boundary.toImage(pixelRatio: 0.4);
+          final lowResByteData = await lowResImage.toByteData(format: ui.ImageByteFormat.png);
+          if (lowResByteData != null) {
+            final pngBytes = lowResByteData.buffer.asUint8List();
+            final url = await _controller.uploadJournalThumbnail(pngBytes, _journal.id, isLowRes: true);
+            if (url.isNotEmpty) lowResThumbnailUrl = url;
           }
         }
       } catch (e) {
-        debugPrint('Failed to capture thumbnail: $e');
+        debugPrint('CANVAS_SAVE ERROR: Failed to capture thumbnail: $e');
       }
 
       // Serialize strokes as a drawing element
@@ -288,6 +350,7 @@ class _JournalCanvasPageState extends State<JournalCanvasPage> with TickerProvid
       final updated = _journal.copyWith(
         elements: updatedElements,
         thumbnailUrl: thumbnailUrl ?? _journal.thumbnailUrl,
+        lowResThumbnailUrl: lowResThumbnailUrl ?? _journal.lowResThumbnailUrl,
       );
       
       await _controller.saveJournal(updated);
@@ -371,29 +434,96 @@ class _JournalCanvasPageState extends State<JournalCanvasPage> with TickerProvid
   }
 
   // ── Image tool ──
-  Future<void> _addImageElement() async {
+  ({double width, double height}) _canvasSizeForImage(double width, double height) {
+    const maxW = 320.0;
+    const maxH = 400.0;
+    if (width <= 0 || height <= 0) return (width: 280, height: 200);
+    if (width <= maxW && height <= maxH) return (width: width, height: height);
+    final scale = math.min(maxW / width, maxH / height);
+    return (width: width * scale, height: height * scale);
+  }
+
+  void _addImageFromLibrary(UserUploadedImage image) {
+    final size = _canvasSizeForImage(image.width, image.height);
+    setState(() {
+      final element = JournalElement(
+        id: _controller.generateElementId(),
+        type: JournalElementType.image,
+        content: image.imageUrl,
+        x: 60,
+        y: 200,
+        width: size.width,
+        height: size.height,
+      );
+      _elements.add(element);
+      _selectedElementId = element.id;
+      _isDirty = true;
+    });
+  }
+
+  Future<void> _pickAndUploadImages() async {
     final picker = ImagePicker();
-    final picked = await picker.pickImage(source: ImageSource.gallery);
-    if (picked == null) return;
-    // Show uploading indicator
-    setState(() => _isSaving = true);
-    try {
-      final url = await _controller.uploadJournalImage(File(picked.path), _journal.id);
-      setState(() {
-        _elements.add(JournalElement(
-          id: _controller.generateElementId(),
-          type: JournalElementType.image,
-          content: url,
-          x: 60,
-          y: 200,
-          width: 280,
-          height: 200,
-        ));
-        _isDirty = true;
-      });
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
+    final picked = await picker.pickMultiImage(limit: 8);
+    if (picked.isEmpty || !mounted) return;
+
+    final batch = picked
+        .map(
+          (file) => _UploadProgressItem(
+            id: _controller.generateElementId(),
+            localPath: file.path,
+          ),
+        )
+        .toList();
+
+    setState(() => _uploadingItems.addAll(batch));
+
+    UserUploadedImage? singleUploaded;
+    var anyFailed = false;
+    for (final item in batch) {
+      try {
+        final uploaded = await _controller.uploadImageToUserLibrary(
+          File(item.localPath),
+          onProgress: (progress) {
+            if (!mounted) return;
+            setState(() => item.progress = progress);
+          },
+        );
+        item.uploadedUrl = uploaded.imageUrl;
+        if (batch.length == 1) singleUploaded = uploaded;
+      } catch (_) {
+        anyFailed = true;
+        if (mounted) setState(() => item.failed = true);
+      }
     }
+
+    if (!mounted) return;
+
+    setState(() {
+      _uploadingItems.removeWhere(
+        (item) => batch.any((b) => b.id == item.id && !b.failed),
+      );
+    });
+
+    if (anyFailed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Upload failed. Check Firebase Storage rules for user_library_images.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+
+    if (singleUploaded != null) {
+      _addImageFromLibrary(singleUploaded);
+    }
+
+    setState(() => _uploadsRefreshKey++);
+  }
+
+  void _closeUploadsPanel() {
+    setState(() => _showUploadsPopup = false);
   }
 
   void _deleteSelectedElement() {
@@ -484,9 +614,10 @@ class _JournalCanvasPageState extends State<JournalCanvasPage> with TickerProvid
               // Resize handle (bottom-right)
               if (isSelected)
                 Positioned(
-                  bottom: -10,
-                  right: -10,
+                  bottom: -20,
+                  right: -20,
                   child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
                     onPanUpdate: (d) {
                       final i = _elements.indexWhere((e) => e.id == el.id);
                       if (i < 0) return;
@@ -497,22 +628,29 @@ class _JournalCanvasPageState extends State<JournalCanvasPage> with TickerProvid
                       _updateElement(updated);
                     },
                     child: Container(
-                      width: 20,
-                      height: 20,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF8C52FF),
-                        shape: BoxShape.circle,
+                      width: 64,
+                      height: 64,
+                      color: Colors.transparent,
+                      alignment: Alignment.center,
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.open_in_full, color: Colors.white, size: 18),
                       ),
-                      child: const Icon(Icons.open_in_full, color: Colors.white, size: 12),
                     ),
                   ),
                 ),
               // Rotate handle (top-right)
               if (isSelected)
                 Positioned(
-                  top: -10,
-                  right: -10,
+                  top: -20,
+                  right: -20,
                   child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
                     onPanUpdate: (d) {
                       final i = _elements.indexWhere((e) => e.id == el.id);
                       if (i < 0) return;
@@ -524,31 +662,39 @@ class _JournalCanvasPageState extends State<JournalCanvasPage> with TickerProvid
                       _updateElement(_elements[i].copyWith(rotation: angle));
                     },
                     child: Container(
-                      width: 20,
-                      height: 20,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF5CE1E6),
-                        shape: BoxShape.circle,
+                      width: 64,
+                      height: 64,
+                      color: Colors.transparent,
+                      alignment: Alignment.center,
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF5CE1E6),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.rotate_right, color: Colors.white, size: 18),
                       ),
-                      child: const Icon(Icons.rotate_right, color: Colors.white, size: 12),
                     ),
                   ),
                 ),
               // Delete handle (top-left)
               if (isSelected)
                 Positioned(
-                  top: -10,
-                  left: -10,
+                  top: -18,
+                  left: -18,
                   child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
                     onTap: _deleteSelectedElement,
                     child: Container(
-                      width: 20,
-                      height: 20,
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.center,
                       decoration: const BoxDecoration(
                         color: Colors.red,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.close, color: Colors.white, size: 12),
+                      child: const Icon(Icons.close, color: Colors.white, size: 16),
                     ),
                   ),
                 ),
@@ -610,10 +756,13 @@ class _JournalCanvasPageState extends State<JournalCanvasPage> with TickerProvid
   }
 
   Widget _buildPenToolbar() {
+    final theme = Theme.of(context);
+    final iconColor = theme.colorScheme.onSurface;
+    final buttonColor = theme.colorScheme.onSurface.withOpacity(0.75);
     return _toolbarWrapper(children: [
       // Back
       IconButton(
-        icon: const Icon(Icons.chevron_left),
+        icon: Icon(Icons.chevron_left, color: iconColor),
         onPressed: () => setState(() {
           _toolMode = ToolMode.none;
           _isEraser = false;
@@ -634,12 +783,12 @@ class _JournalCanvasPageState extends State<JournalCanvasPage> with TickerProvid
           );
         },
         child: Container(
-          width: 32,
-          height: 32,
+          width: 36,
+          height: 36,
           decoration: BoxDecoration(
             color: _penColor,
             shape: BoxShape.circle,
-            border: Border.all(color: Colors.grey.shade400, width: 2),
+            border: Border.all(color: theme.dividerColor, width: 2),
           ),
         ),
       ),
@@ -651,9 +800,9 @@ class _JournalCanvasPageState extends State<JournalCanvasPage> with TickerProvid
             .map((w) => PopupMenuItem(
                   value: w,
                   child: Row(children: [
-                    SizedBox(height: 4, width: 60, child: Container(color: Colors.black, height: w.clamp(1, 6))),
+                    SizedBox(height: 4, width: 60, child: Container(color: theme.colorScheme.onSurface, height: w.clamp(1, 6))),
                     const SizedBox(width: 8),
-                    Text('${w.toInt()}px'),
+                    Text('${w.toInt()}px', style: TextStyle(color: theme.colorScheme.onSurface)),
                   ]),
                 ))
             .toList(),
@@ -670,10 +819,10 @@ class _JournalCanvasPageState extends State<JournalCanvasPage> with TickerProvid
                 Container(
                   width: 40,
                   height: 3,
-                  color: Colors.black,
+                  color: theme.colorScheme.onSurface,
                 ),
                 const SizedBox(width: 12),
-                const Text('Solid'),
+                Text('Solid', style: TextStyle(color: theme.colorScheme.onSurface)),
               ],
             ),
           ),
@@ -685,11 +834,11 @@ class _JournalCanvasPageState extends State<JournalCanvasPage> with TickerProvid
                   width: 40,
                   height: 3,
                   child: CustomPaint(
-                    painter: _DashedLinePainter(),
+                    painter: _DashedLinePainter(color: theme.colorScheme.onSurface),
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Text('Dashed'),
+                Text('Dashed', style: TextStyle(color: theme.colorScheme.onSurface)),
               ],
             ),
           ),
@@ -701,11 +850,11 @@ class _JournalCanvasPageState extends State<JournalCanvasPage> with TickerProvid
                   width: 40,
                   height: 3,
                   child: CustomPaint(
-                    painter: _DottedLinePainter(),
+                    painter: _DottedLinePainter(color: theme.colorScheme.onSurface),
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Text('Dotted'),
+                Text('Dotted', style: TextStyle(color: theme.colorScheme.onSurface)),
               ],
             ),
           ),
@@ -715,29 +864,39 @@ class _JournalCanvasPageState extends State<JournalCanvasPage> with TickerProvid
       GestureDetector(
         onTap: () => setState(() => _isEraser = !_isEraser),
         child: Container(
-          padding: const EdgeInsets.all(6),
+          padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: _isEraser ? const Color(0xFF8C52FF) : Colors.transparent,
+            color: _isEraser ? const Color(0xFFFF6D2E) : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(Icons.cleaning_services, color: _isEraser ? Colors.white : Colors.black54),
+          child: SvgPicture.asset(
+            'assets/eraser-1-svgrepo-com.svg',
+            width: 24,
+            height: 24,
+            colorFilter: ColorFilter.mode(
+              _isEraser ? Colors.white : buttonColor,
+              BlendMode.srcIn,
+            ),
+          ),
         ),
       ),
     ]);
   }
 
   Widget _buildTextToolbar() {
+    final theme = Theme.of(context);
+    final iconColor = theme.colorScheme.onSurface;
     return _toolbarWrapper(children: [
       // Back
       IconButton(
-        icon: const Icon(Icons.chevron_left),
+        icon: Icon(Icons.chevron_left, color: iconColor),
         onPressed: () => setState(() => _toolMode = ToolMode.none),
       ),
       // Add text
       ElevatedButton(
         onPressed: _addTextElement,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF8C52FF),
+          backgroundColor: const Color(0xFFFF6D2E),
           foregroundColor: Colors.white,
           minimumSize: const Size(0, 32),
           padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -756,43 +915,109 @@ class _JournalCanvasPageState extends State<JournalCanvasPage> with TickerProvid
           );
         },
         child: Container(
-          width: 28,
-          height: 28,
+          width: 32,
+          height: 32,
           decoration: BoxDecoration(
             color: _textColor,
             shape: BoxShape.circle,
-            border: Border.all(color: Colors.grey.shade400, width: 2),
+            border: Border.all(color: theme.dividerColor, width: 2),
           ),
         ),
       ),
-      // Font Family
-      PopupMenuButton<String>(
-        icon: const Icon(Icons.font_download, size: 20),
-        onSelected: (v) => setState(() => _fontFamily = v),
-        itemBuilder: (_) => _fontOptions
-            .map((f) => PopupMenuItem(
-                  value: f,
-                  child: Text(f, style: TextStyle(fontFamily: f, fontSize: 12)),
-                ))
-            .toList(),
+      // Style Options
+      PopupMenuButton<int>(
+        icon: const Icon(Icons.text_format, size: 24),
+        tooltip: 'Text Options',
+        itemBuilder: (_) => [
+          PopupMenuItem(
+            enabled: false,
+            child: StatefulBuilder(
+              builder: (context, setStateItem) => Row(
+                children: [
+                  Text('Style:', style: TextStyle(color: theme.colorScheme.onSurface, fontWeight: FontWeight.w600)),
+                  const SizedBox(width: 8),
+                  _TextStyleButton(Icons.format_bold, _bold, () {
+                    setState(() => _bold = !_bold);
+                    setStateItem(() {});
+                  }),
+                  _TextStyleButton(Icons.format_italic, _italic, () {
+                    setState(() => _italic = !_italic);
+                    setStateItem(() {});
+                  }),
+                  _TextStyleButton(Icons.format_underline, _underline, () {
+                    setState(() => _underline = !_underline);
+                    setStateItem(() {});
+                  }),
+                ],
+              ),
+            ),
+          ),
+          PopupMenuItem(
+            child: const Text('Change Font'),
+            onTap: () async {
+              // Workaround for popumenu
+              await Future.delayed(const Duration(milliseconds: 10));
+              if (mounted) {
+                showDialog(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Select Font'),
+                    content: SizedBox(
+                      width: double.maxFinite,
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: _fontOptions.length,
+                        itemBuilder: (context, index) {
+                          final f = _fontOptions[index];
+                          return ListTile(
+                            title: Text(f, style: TextStyle(fontFamily: f)),
+                            onTap: () {
+                              setState(() => _fontFamily = f);
+                              Navigator.pop(context);
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                );
+              }
+            },
+          ),
+          PopupMenuItem(
+            child: const Text('Change Size'),
+            onTap: () async {
+              await Future.delayed(const Duration(milliseconds: 10));
+              if (mounted) {
+                showDialog(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Select Size'),
+                    content: SizedBox(
+                      width: double.maxFinite,
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: 8,
+                        itemBuilder: (context, index) {
+                          final sizes = [12.0, 14.0, 16.0, 18.0, 20.0, 24.0, 28.0, 32.0];
+                          final s = sizes[index];
+                          return ListTile(
+                            title: Text('${s.toInt()}pt', style: TextStyle(fontSize: s)),
+                            onTap: () {
+                              setState(() => _fontSize = s);
+                              Navigator.pop(context);
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                );
+              }
+            },
+          ),
+        ],
       ),
-      // Font Size
-      PopupMenuButton<double>(
-        icon: const Icon(Icons.text_increase, size: 20),
-        onSelected: (v) => setState(() => _fontSize = v),
-        itemBuilder: (_) => [12.0, 14.0, 16.0, 18.0, 20.0, 24.0, 28.0, 32.0]
-            .map((s) => PopupMenuItem(
-                  value: s,
-                  child: Text('${s.toInt()}pt', style: TextStyle(fontSize: s)),
-                ))
-            .toList(),
-      ),
-      // Bold
-      _TextStyleButton(Icons.format_bold, _bold, () => setState(() => _bold = !_bold)),
-      // Italic
-      _TextStyleButton(Icons.format_italic, _italic, () => setState(() => _italic = !_italic)),
-      // Underline
-      _TextStyleButton(Icons.format_underline, _underline, () => setState(() => _underline = !_underline)),
     ]);
   }
 
@@ -804,19 +1029,24 @@ class _JournalCanvasPageState extends State<JournalCanvasPage> with TickerProvid
         onPressed: () => setState(() => _toolMode = ToolMode.none),
       ),
       // Upload
-      _ToolButton(icon: Icons.upload, label: 'Upload', onTap: _addImageElement),
+      _ToolButton(
+        icon: Icons.upload,
+        label: 'Upload',
+        onTap: () => setState(() => _showUploadsPopup = true),
+      ),
       // Copy selected
       _ToolButton(
         icon: Icons.content_copy,
         label: 'Copy',
-        color: _selectedElementId != null ? Colors.black87 : Colors.grey,
+        color: _selectedElementId != null ? Theme.of(context).colorScheme.onSurface : Colors.grey,
         onTap: _selectedElementId != null ? _copySelectedElement : null,
       ),
-      // Paste (placeholder - would need clipboard integration)
+      // Paste copied
       _ToolButton(
         icon: Icons.content_paste,
         label: 'Paste',
-        onTap: null, // Can be implemented with proper clipboard handling
+        color: _clipboardElement != null ? Theme.of(context).colorScheme.onSurface : Colors.grey,
+        onTap: _clipboardElement != null ? _pasteCopiedElement : null,
       ),
       // Delete selected
       _ToolButton(
@@ -839,12 +1069,34 @@ class _JournalCanvasPageState extends State<JournalCanvasPage> with TickerProvid
     );
     setState(() {
       _elements.add(copy);
+      _clipboardElement = copy;
       _selectedElementId = copy.id;
       _isDirty = true;
     });
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Element copied!'),
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(milliseconds: 1500),
+      ),
+    );
+  }
+
+  void _pasteCopiedElement() {
+    if (_clipboardElement == null) return;
+    final pasted = _clipboardElement!.copyWith(
+      id: _controller.generateElementId(),
+      x: _clipboardElement!.x + 24,
+      y: _clipboardElement!.y + 24,
+    );
+    setState(() {
+      _elements.add(pasted);
+      _selectedElementId = pasted.id;
+      _isDirty = true;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Pasted copied element'),
         behavior: SnackBarBehavior.floating,
         duration: Duration(milliseconds: 1500),
       ),
@@ -889,146 +1141,538 @@ class _JournalCanvasPageState extends State<JournalCanvasPage> with TickerProvid
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: theme.scaffoldBackgroundColor,
-        elevation: 1,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: theme.colorScheme.onSurface),
-          onPressed: () async {
-            if (_isDirty) await _save();
-            if (mounted) Navigator.of(context).pop();
+    
+    return WillPopScope(
+      onWillPop: () async {
+        if (!_isDirty) return true;
+        final navigator = Navigator.of(context);
+        final bool? shouldPop = await showDialog<bool>(
+          context: context,
+          builder: (context) {
+            return AlertDialog(
+              title: const Text('Save changes?'),
+              content: const Text('You have unsaved changes. Do you want to save them before leaving?'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, true), // pop and discard
+                  child: const Text('No', style: TextStyle(color: Colors.red)),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    Navigator.pop(context, false);
+                    await _save();
+                    if (!mounted) return;
+                    navigator.pop();
+                  },
+                  child: const Text('Yes'),
+                ),
+              ],
+            );
           },
+        );
+        return shouldPop ?? false;
+      },
+      child: Scaffold(
+        backgroundColor: theme.scaffoldBackgroundColor,
+        appBar: AppBar(
+          backgroundColor: theme.scaffoldBackgroundColor,
+          elevation: 1,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back, color: theme.colorScheme.onSurface),
+            onPressed: () => Navigator.maybePop(context),
+          ),
+          title: GestureDetector(
+            onTap: _editJournalTitle,
+            child: Text(
+              _journal.title.isEmpty ? 'Untitled' : _journal.title,
+              style: TextStyle(
+                color: theme.colorScheme.onSurface,
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+              ),
+            ),
+          ),
+          centerTitle: true,
+          actions: [
+            if (_isSaving)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+              )
+            else
+              TextButton(
+                onPressed: _save,
+                child: Text('Save', style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.bold)),
+              ),
+          ],
         ),
-        title: GestureDetector(
-          onTap: _editJournalTitle,
-          child: Text(
-            _journal.title.isEmpty ? 'Untitled' : _journal.title,
-            style: TextStyle(
-              color: theme.colorScheme.onSurface,
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
+        body: Stack(
+          children: [
+            Column(
+              children: [
+                // Canvas area
+                Expanded(
+                  child: RepaintBoundary(
+                    key: _canvasBoundaryKey,
+                    child: Container(
+                      color: Colors.white, // Strictly white canvas
+                      child: Listener(
+                        onPointerDown: (e) {
+                          if (_toolMode != ToolMode.pen) return;
+                          final local = e.localPosition;
+                          if (_isEraser) {
+                            _eraserRemoveStrokes(local);
+                            return;
+                          }
+                          setState(() {
+                            _currentStroke = DrawnStroke(
+                              points: [local],
+                              color: _penColor,
+                              width: _penWidth,
+                              isEraser: false,
+                              style: _strokeStyle,
+                            );
+                          });
+                        },
+                        onPointerMove: (e) {
+                          if (_toolMode != ToolMode.pen) return;
+                          final local = e.localPosition;
+                          if (_isEraser) {
+                            // Erase continuously while dragging
+                            _eraserRemoveStrokes(local);
+                            return;
+                          }
+                          setState(() {
+                            _currentStroke?.points.add(local);
+                          });
+                        },
+                        onPointerUp: (e) {
+                          if (_toolMode != ToolMode.pen) return;
+                          if (_isEraser) return;
+                          setState(() {
+                            if (_currentStroke != null) {
+                              // finalize stroke; even single-point taps are added
+                              _strokes.add(_currentStroke!);
+                              _currentStroke = null;
+                              _isDirty = true;
+                            }
+                          });
+                        },
+                        child: GestureDetector(
+                          onTap: () => setState(() => _selectedElementId = null),
+                          behavior: HitTestBehavior.opaque,
+                          child: Stack(
+                            children: [
+                              // Drawing layer (behind elements)
+                              CustomPaint(
+                                painter: _StrokePainter(_strokes, _currentStroke),
+                                child: Container(
+                                  width: double.infinity,
+                                  height: double.infinity,
+                                  color: Colors.transparent,
+                                ),
+                              ),
+                              // Positioned elements
+                              ..._elements
+                                  .where((e) => e.type != JournalElementType.drawing)
+                                  .map(_buildElement),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                // Divider
+                const Divider(height: 1, thickness: 1, color: Color(0xFFEEEEEE)),
+                // Dynamic toolbar
+                _buildToolbar(),
+              ],
+            ),
+            // Entrance animation overlay
+            FadeTransition(
+              opacity: _fadeAnimation,
+              child: ScaleTransition(
+                scale: _scaleAnimation,
+                child: IgnorePointer(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withOpacity(0.3),
+                          Colors.black.withOpacity(0.1),
+                          Colors.transparent,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            // JOY AI Assistant
+            JOYAssistantWidget(
+              onCaptureScreenshot: _captureJournalScreenshot,
+              journalTitle: _journal.title,
+              journalText: _extractJournalText(),
+              journalDate: _journal.date,
+            ),
+            if (_showUploadsPopup)
+              _UploadsPanel(
+                controller: _controller,
+                uploadingItems: _uploadingItems,
+                refreshKey: _uploadsRefreshKey,
+                onClose: _closeUploadsPanel,
+                onImageSelected: _addImageFromLibrary,
+                onUploadPressed: _pickAndUploadImages,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────
+// Upload progress tracking
+// ─────────────────────────────
+class _UploadProgressItem {
+  final String id;
+  final String localPath;
+  double progress;
+  String? uploadedUrl;
+  bool failed;
+
+  _UploadProgressItem({
+    required this.id,
+    required this.localPath,
+    this.progress = 0,
+    this.uploadedUrl,
+    this.failed = false,
+  });
+}
+
+// ─────────────────────────────
+// Uploads side panel
+// ─────────────────────────────
+class _UploadsPanel extends StatefulWidget {
+  final JournalController controller;
+  final List<_UploadProgressItem> uploadingItems;
+  final int refreshKey;
+  final VoidCallback onClose;
+  final void Function(UserUploadedImage image) onImageSelected;
+  final Future<void> Function() onUploadPressed;
+
+  const _UploadsPanel({
+    required this.controller,
+    required this.uploadingItems,
+    required this.refreshKey,
+    required this.onClose,
+    required this.onImageSelected,
+    required this.onUploadPressed,
+  });
+
+  @override
+  State<_UploadsPanel> createState() => _UploadsPanelState();
+}
+
+class _UploadsPanelState extends State<_UploadsPanel> {
+  bool _slideIn = false;
+  late Future<List<UserUploadedImage>> _imagesFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _imagesFuture = widget.controller.getUserUploadedImages();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _slideIn = true);
+    });
+  }
+
+  @override
+  void didUpdateWidget(_UploadsPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshKey != widget.refreshKey) {
+      _imagesFuture = widget.controller.getUserUploadedImages();
+    }
+  }
+
+  void _refreshImages() {
+    setState(() {
+      _imagesFuture = widget.controller.getUserUploadedImages();
+    });
+  }
+
+  Future<void> _confirmDeleteImage(UserUploadedImage image) async {
+    final delete = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete image?'),
+        content: const Text(
+          'This will permanently remove the image from your library.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('No'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Yes'),
+          ),
+        ],
+      ),
+    );
+
+    if (delete != true || !mounted) return;
+
+    try {
+      await widget.controller.deleteUploadedImage(image.id, image.storagePath);
+      if (!mounted) return;
+      _refreshImages();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Image deleted'),
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(milliseconds: 1500),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not delete image'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  void _close() {
+    setState(() => _slideIn = false);
+    Future.delayed(const Duration(milliseconds: 300), () {
+      if (mounted) widget.onClose();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final panelWidth = screenWidth * 0.55;
+    final theme = Theme.of(context);
+
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: GestureDetector(
+            onTap: _close,
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 300),
+              opacity: _slideIn ? 1 : 0,
+              child: Container(color: Colors.black54),
             ),
           ),
         ),
-        centerTitle: true,
-        actions: [
-          if (_isSaving)
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-            )
-          else
-            TextButton(
-              onPressed: _save,
-              child: Text('Save', style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.bold)),
-            ),
-        ],
-      ),
-      body: Stack(
-        children: [
-          Column(
-            children: [
-              // Canvas area
-              Expanded(
-                child: RepaintBoundary(
-                  key: _canvasBoundaryKey,
-                  child: Container(
-                    color: theme.scaffoldBackgroundColor, // Ensure background is captured
-                    child: GestureDetector(
-                  onTap: () => setState(() => _selectedElementId = null),
-                  onPanStart: _toolMode == ToolMode.pen
-                  ? (d) {
-                      if (_isEraser) {
-                        _eraserRemoveStrokes(d.localPosition);
-                      } else {
-                        setState(() {
-                          _currentStroke = DrawnStroke(
-                            points: [d.localPosition],
-                            color: _penColor,
-                            width: _penWidth,
-                            isEraser: false,
-                            style: _strokeStyle,
-                          );
-                        });
-                      }
-                    }
-                  : null,
-              onPanUpdate: _toolMode == ToolMode.pen
-                  ? (d) {
-                      if (_isEraser) {
-                        _eraserRemoveStrokes(d.localPosition);
-                      } else {
-                        setState(() {
-                          _currentStroke?.points.add(d.localPosition);
-                        });
-                      }
-                    }
-                  : null,
-              onPanEnd: _toolMode == ToolMode.pen
-                  ? (_) {
-                      if (!_isEraser) {
-                        setState(() {
-                          if (_currentStroke != null) {
-                            _strokes.add(_currentStroke!);
-                            _currentStroke = null;
-                            _isDirty = true;
-                          }
-                        });
-                      }
-                    }
-                  : null,
-              child: Stack(
+        AnimatedPositioned(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+          top: 0,
+          bottom: 0,
+          right: _slideIn ? 0 : -panelWidth,
+          width: panelWidth,
+          child: Material(
+            elevation: 8,
+            color: theme.scaffoldBackgroundColor,
+            child: SafeArea(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Drawing layer (behind elements)
-                  CustomPaint(
-                    painter: _StrokePainter(_strokes, _currentStroke),
-                    child: Container(
-                      width: double.infinity,
-                      height: double.infinity,
-                      color: Colors.transparent,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Your Uploads',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: _close,
+                        ),
+                      ],
                     ),
                   ),
-                  // Positioned elements
-                  ..._elements
-                      .where((e) => e.type != JournalElementType.drawing)
-                      .map(_buildElement),
+                  Expanded(
+                    child: FutureBuilder<List<UserUploadedImage>>(
+                      future: _imagesFuture,
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState == ConnectionState.waiting &&
+                            !snapshot.hasData) {
+                          return const Center(child: CircularProgressIndicator());
+                        }
+
+                        if (snapshot.hasError) {
+                          return Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Could not load uploads.\nDeploy Firestore rules for user_uploaded_images.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: theme.colorScheme.onSurface.withOpacity(0.6),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  TextButton(
+                                    onPressed: () {
+                                      setState(() {
+                                        _imagesFuture =
+                                            widget.controller.getUserUploadedImages();
+                                      });
+                                    },
+                                    child: const Text('Retry'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+
+                        final uploaded = snapshot.data ?? [];
+                        final uploading = widget.uploadingItems;
+
+                        if (uploading.isEmpty && uploaded.isEmpty) {
+                          return Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(
+                                'No uploads yet.\nTap Upload to add images to your library.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: theme.colorScheme.onSurface.withOpacity(0.6),
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+
+                        final itemCount = uploading.length + uploaded.length;
+                        return GridView.builder(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 10,
+                            mainAxisSpacing: 10,
+                          ),
+                          itemCount: itemCount,
+                          itemBuilder: (context, index) {
+                            if (index < uploading.length) {
+                              return _buildUploadingCard(uploading[index]);
+                            }
+                            final image = uploaded[index - uploading.length];
+                            return _buildUploadedCard(image);
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    child: FloatingActionButton.extended(
+                      onPressed: widget.onUploadPressed,
+                      icon: const Icon(Icons.upload),
+                      label: const Text('Upload'),
+                    ),
+                  ),
                 ],
               ),
             ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildUploadingCard(_UploadProgressItem item) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.file(File(item.localPath), fit: BoxFit.cover),
+            Container(color: Colors.black38),
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: item.failed
+                    ? const Icon(Icons.error_outline, color: Colors.redAccent, size: 32)
+                    : LinearProgressIndicator(
+                        value: item.progress > 0 ? item.progress : null,
+                        backgroundColor: Colors.white24,
+                        color: Colors.white,
+                      ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildUploadedCard(UserUploadedImage image) {
+    final dateLabel = DateFormat('MMM d, yyyy').format(image.uploadedAt);
+    final thumbRatio = image.width > 0 && image.height > 0
+        ? image.width / image.height
+        : 1.0;
+
+    return GestureDetector(
+      onTap: () => widget.onImageSelected(image),
+      onLongPress: () => _confirmDeleteImage(image),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: AspectRatio(
+          aspectRatio: thumbRatio.clamp(0.5, 2.0),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.network(
+                image.imageUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  color: Colors.grey.shade200,
+                  child: const Icon(Icons.broken_image),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
+                  color: Colors.black54,
+                  child: Text(
+                    dateLabel,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white, fontSize: 10),
                   ),
                 ),
               ),
-          // Divider
-          const Divider(height: 1, thickness: 1, color: Color(0xFFEEEEEE)),
-          // Dynamic toolbar
-          _buildToolbar(),
-        ],
-      ),
-      // Entrance animation overlay
-      FadeTransition(
-        opacity: _fadeAnimation,
-        child: ScaleTransition(
-          scale: _scaleAnimation,
-          child: IgnorePointer(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.black.withOpacity(0.3),
-                    Colors.black.withOpacity(0.1),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
+            ],
           ),
         ),
-      ),
-        ],
       ),
     );
   }
@@ -1052,95 +1696,115 @@ class _ColorWheel extends StatefulWidget {
 
 class _ColorWheelState extends State<_ColorWheel> {
   late HSVColor _hsvColor;
+  late Offset _selectorPosition;
 
   @override
   void initState() {
     super.initState();
     _hsvColor = HSVColor.fromColor(widget.currentColor);
+    _selectorPosition = _hsvToPosition(_hsvColor);
+  }
+
+  Offset _hsvToPosition(HSVColor hsv) {
+    const radius = 80.0;
+    final angle = hsv.hue * math.pi / 180;
+    return Offset(
+      100 + math.cos(angle) * hsv.saturation * radius,
+      100 + math.sin(angle) * hsv.saturation * radius,
+    );
+  }
+
+  void _updateFromPosition(Offset localPosition) {
+    const center = Offset(100, 100);
+    const maxRadius = 80.0;
+    var dx = localPosition.dx - center.dx;
+    var dy = localPosition.dy - center.dy;
+    var distance = math.sqrt(dx * dx + dy * dy);
+    final clamped = math.min(distance, maxRadius);
+    var angle = math.atan2(dy, dx);
+    if (angle < 0) angle += 2 * math.pi;
+
+    setState(() {
+      _selectorPosition = center + Offset(math.cos(angle) * clamped, math.sin(angle) * clamped);
+      _hsvColor = HSVColor.fromAHSV(
+        1.0,
+        angle * 180 / math.pi,
+        (clamped / maxRadius).clamp(0.0, 1.0),
+        _hsvColor.value,
+      );
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hexValue = '#${_hsvColor.toColor().value.toRadixString(16).padLeft(8, '0').toUpperCase()}';
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text(
+        Text(
           'Select Color',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
-            color: Colors.black87,
+            color: theme.colorScheme.onSurface,
           ),
         ),
         const SizedBox(height: 20),
-        
+
         // Color wheel
-        Container(
-          width: 200,
-          height: 200,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: SweepGradient(
-              colors: [
-                Colors.red,
-                Colors.orange,
-                Colors.yellow,
-                Colors.green,
-                Colors.cyan,
-                Colors.blue,
-                Colors.purple,
-                Colors.pink,
-                Colors.red,
-              ],
-            ),
-          ),
-          child: GestureDetector(
-            onPanUpdate: (details) {
-              final center = Offset(100, 100);
-              final pos = details.localPosition;
-              final angle = (math.atan2(pos.dy - center.dy, pos.dx - center.dx) + math.pi) / (2 * math.pi);
-              final dx = pos.dx - center.dx;
-              final dy = pos.dy - center.dy;
-              final distance = math.sqrt(dx * dx + dy * dy) / 100;
-              
-              setState(() {
-                _hsvColor = HSVColor.fromAHSV(
-                  1.0,
-                  (angle * 360) % 360,
-                  math.min(1.0, distance),
-                  _hsvColor.value,
-                );
-              });
-            },
-            child: Center(
-              child: Container(
-                width: 20,
-                height: 20,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: _hsvColor.toColor(),
-                  border: Border.all(color: Colors.white, width: 3),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.3),
-                      blurRadius: 4,
+        SizedBox(
+          width: 220,
+          height: 220,
+          child: Stack(
+            children: [
+              GestureDetector(
+                onPanDown: (details) => _updateFromPosition(details.localPosition),
+                onPanUpdate: (details) => _updateFromPosition(details.localPosition),
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: SweepGradient(
+                      colors: List.generate(
+                        360,
+                        (index) => HSVColor.fromAHSV(1.0, index.toDouble(), 1.0, 1.0).toColor(),
+                      ),
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+              Positioned(
+                left: _selectorPosition.dx - 14,
+                top: _selectorPosition.dy - 14,
+                child: Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _hsvColor.toColor(),
+                    border: Border.all(color: Colors.white, width: 3),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.25),
+                        blurRadius: 6,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-        
-        const SizedBox(height: 20),
-        
+
+        const SizedBox(height: 16),
+        Text(hexValue, style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.8), fontWeight: FontWeight.w500)),
+        const SizedBox(height: 16),
+
         // Brightness slider
         Column(
           children: [
-            const Text(
-              'Brightness',
-              style: TextStyle(fontSize: 12, color: Colors.black54),
-            ),
+            Text('Brightness', style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurface.withOpacity(0.7))),
             const SizedBox(height: 8),
             SliderTheme(
               data: SliderThemeData(
@@ -1152,16 +1816,18 @@ class _ColorWheelState extends State<_ColorWheel> {
                 onChanged: (value) {
                   setState(() {
                     _hsvColor = _hsvColor.withValue(value);
+                    _selectorPosition = _hsvToPosition(_hsvColor);
                   });
                 },
-                activeColor: const Color(0xFF8C52FF),
+                activeColor: theme.colorScheme.primary,
+                inactiveColor: theme.colorScheme.onSurface.withOpacity(0.2),
               ),
             ),
           ],
         ),
-        
+
         const SizedBox(height: 20),
-        
+
         // Preview and actions
         Container(
           width: double.infinity,
@@ -1169,21 +1835,20 @@ class _ColorWheelState extends State<_ColorWheel> {
           decoration: BoxDecoration(
             color: _hsvColor.toColor(),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.grey.shade300, width: 1),
+            border: Border.all(color: theme.dividerColor, width: 1),
           ),
         ),
-        
+
         const SizedBox(height: 20),
-        
-        // Action buttons
+
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
             ElevatedButton(
               onPressed: () => Navigator.pop(context),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.grey.shade300,
-                foregroundColor: Colors.black87,
+                backgroundColor: theme.colorScheme.surface,
+                foregroundColor: theme.colorScheme.onSurface,
               ),
               child: const Text('Cancel'),
             ),
@@ -1192,8 +1857,8 @@ class _ColorWheelState extends State<_ColorWheel> {
                 widget.onColorSelected(_hsvColor.toColor());
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF8C52FF),
-                foregroundColor: Colors.white,
+                backgroundColor: theme.colorScheme.primary,
+                foregroundColor: theme.colorScheme.onPrimary,
               ),
               child: const Text('Select'),
             ),
@@ -1214,7 +1879,7 @@ class _ToolButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = color ?? Colors.black87;
+    final c = color ?? Theme.of(context).colorScheme.onSurface;
     return GestureDetector(
       onTap: onTap,
       child: Opacity(
@@ -1246,10 +1911,10 @@ class _TextStyleButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: active ? const Color(0xFF8C52FF) : Colors.transparent,
+          color: active ? const Color(0xFFFF6D2E) : Colors.transparent,
           borderRadius: BorderRadius.circular(6),
         ),
-        child: Icon(icon, size: 18, color: active ? Colors.white : Colors.black54),
+        child: Icon(icon, size: 18, color: active ? Colors.white : Theme.of(context).colorScheme.onSurface.withOpacity(0.6)),
       ),
     );
   }
@@ -1259,10 +1924,14 @@ class _TextStyleButton extends StatelessWidget {
 // Helper painters for dashed/dotted lines
 // ─────────────────────────────
 class _DashedLinePainter extends CustomPainter {
+  final Color color;
+
+  _DashedLinePainter({this.color = Colors.black});
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.black
+      ..color = color
       ..strokeWidth = 2;
     const dashLength = 5.0;
     const gapLength = 3.0;
@@ -1282,10 +1951,14 @@ class _DashedLinePainter extends CustomPainter {
 }
 
 class _DottedLinePainter extends CustomPainter {
+  final Color color;
+
+  _DottedLinePainter({this.color = Colors.black});
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.black
+      ..color = color
       ..strokeWidth = 2;
     const dotSpacing = 4.0;
     var distance = 0.0;

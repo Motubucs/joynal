@@ -6,11 +6,15 @@ import 'package:intl/intl.dart';
 class InteractiveTaskItem extends StatefulWidget {
   final Event event;
   final CalendarController controller;
+  final VoidCallback? onCompleted;
+  final VoidCallback? onDeleted;
 
   const InteractiveTaskItem({
     super.key,
     required this.event,
     required this.controller,
+    this.onCompleted,
+    this.onDeleted,
   });
 
   @override
@@ -46,6 +50,7 @@ class _InteractiveTaskItemState extends State<InteractiveTaskItem> with TickerPr
     setState(() {
       _isDisappearing = true;
     });
+    widget.onCompleted?.call();
     await _disappearController.forward();
     widget.controller.markEventCompleted(widget.event.id);
   }
@@ -54,6 +59,7 @@ class _InteractiveTaskItemState extends State<InteractiveTaskItem> with TickerPr
     setState(() {
       _isDisappearing = true;
     });
+    widget.onDeleted?.call();
     await _disappearController.forward();
     widget.controller.deleteEvent(widget.event.id);
   }
@@ -89,12 +95,13 @@ class _InteractiveTaskItemState extends State<InteractiveTaskItem> with TickerPr
   }
 
   Widget _buildNormalState() {
+    final theme = Theme.of(context);
     return Container(
       key: const ValueKey('normal'),
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: widget.event.isCompleted ? Colors.grey[200] : Colors.white,
+        color: widget.event.isCompleted ? theme.scaffoldBackgroundColor : theme.colorScheme.primary,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -104,7 +111,7 @@ class _InteractiveTaskItemState extends State<InteractiveTaskItem> with TickerPr
           ),
         ],
         border: Border.all(
-          color: widget.event.isCompleted ? Colors.transparent : Colors.grey.withOpacity(0.2),
+          color: widget.event.isCompleted ? theme.colorScheme.onSurface.withOpacity(0.2) : Colors.transparent,
         )
       ),
       child: Row(
@@ -112,12 +119,12 @@ class _InteractiveTaskItemState extends State<InteractiveTaskItem> with TickerPr
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: widget.event.isCompleted ? Colors.grey[300] : Colors.blue[50],
+              color: widget.event.isCompleted ? theme.colorScheme.onSurface.withOpacity(0.1) : Colors.white.withOpacity(0.2),
               shape: BoxShape.circle,
             ),
             child: Icon(
               widget.event.isCompleted ? Icons.check_circle : Icons.event,
-              color: widget.event.isCompleted ? Colors.green : Colors.blue,
+              color: widget.event.isCompleted ? Colors.green : Colors.white,
             ),
           ),
           const SizedBox(width: 16),
@@ -131,7 +138,7 @@ class _InteractiveTaskItemState extends State<InteractiveTaskItem> with TickerPr
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                     decoration: widget.event.isCompleted ? TextDecoration.lineThrough : null,
-                    color: widget.event.isCompleted ? Colors.grey : Colors.black87,
+                    color: widget.event.isCompleted ? theme.colorScheme.onSurface.withOpacity(0.5) : Colors.white,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -139,7 +146,7 @@ class _InteractiveTaskItemState extends State<InteractiveTaskItem> with TickerPr
                   DateFormat('MMM dd, yyyy - hh:mm a').format(widget.event.date),
                   style: TextStyle(
                     fontSize: 12,
-                    color: widget.event.isCompleted ? Colors.grey : Colors.black54,
+                    color: widget.event.isCompleted ? theme.colorScheme.onSurface.withOpacity(0.5) : Colors.white70,
                   ),
                 ),
               ],
@@ -151,6 +158,7 @@ class _InteractiveTaskItemState extends State<InteractiveTaskItem> with TickerPr
   }
 
   Widget _buildMenuState() {
+    final theme = Theme.of(context);
     return Container(
       key: const ValueKey('menu'),
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -164,7 +172,7 @@ class _InteractiveTaskItemState extends State<InteractiveTaskItem> with TickerPr
             blurRadius: 10,
           ),
         ],
-        color: Colors.grey[100],
+        color: theme.cardColor,
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,

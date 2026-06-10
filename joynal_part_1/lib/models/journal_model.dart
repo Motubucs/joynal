@@ -10,6 +10,7 @@ class JournalEntry {
   final bool isPublic;
   final bool allowRemix;
   final String thumbnailUrl;
+  final String lowResThumbnailUrl;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -22,6 +23,7 @@ class JournalEntry {
     this.isPublic = false,
     this.allowRemix = true,
     this.thumbnailUrl = '',
+    this.lowResThumbnailUrl = '',
     this.createdAt,
     this.updatedAt,
   });
@@ -42,6 +44,7 @@ class JournalEntry {
       isPublic: data['isPublic'] ?? false,
       allowRemix: data['allowRemix'] ?? true,
       thumbnailUrl: data['thumbnailUrl'] ?? '',
+      lowResThumbnailUrl: data['lowResThumbnailUrl'] ?? '',
       createdAt: data['createdAt'] != null
           ? (data['createdAt'] as Timestamp).toDate()
           : null,
@@ -60,6 +63,7 @@ class JournalEntry {
       'isPublic': isPublic,
       'allowRemix': allowRemix,
       'thumbnailUrl': thumbnailUrl,
+      'lowResThumbnailUrl': lowResThumbnailUrl,
       'createdAt': createdAt != null
           ? Timestamp.fromDate(createdAt!)
           : FieldValue.serverTimestamp(),
@@ -73,6 +77,7 @@ class JournalEntry {
     bool? isPublic,
     bool? allowRemix,
     String? thumbnailUrl,
+    String? lowResThumbnailUrl,
   }) {
     return JournalEntry(
       id: id,
@@ -83,6 +88,7 @@ class JournalEntry {
       isPublic: isPublic ?? this.isPublic,
       allowRemix: allowRemix ?? this.allowRemix,
       thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
+      lowResThumbnailUrl: lowResThumbnailUrl ?? this.lowResThumbnailUrl,
       createdAt: createdAt,
       updatedAt: updatedAt,
     );

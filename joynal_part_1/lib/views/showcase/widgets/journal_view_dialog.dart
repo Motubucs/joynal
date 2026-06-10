@@ -3,6 +3,8 @@ import '../../../models/showcase_thumbnail_model.dart';
 import '../../../controllers/showcase_controller.dart';
 import '../../../services/auth_service.dart';
 import '../../../controllers/journal_controller.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import '../../profile/public_profile_page.dart';
 
 class JournalViewDialog extends StatefulWidget {
   final ShowcaseThumbnail thumbnail;
@@ -20,11 +22,13 @@ class _JournalViewDialogState extends State<JournalViewDialog> {
   
   bool _isLiked = false;
   bool _isOwner = false;
+  late int _likesCount;
 
   @override
   void initState() {
     super.initState();
     _isOwner = widget.thumbnail.userId == AuthService().currentUser?.uid;
+    _likesCount = widget.thumbnail.likesCount;
     // Check if liked (simplified for now)
   }
 
@@ -60,9 +64,15 @@ class _JournalViewDialogState extends State<JournalViewDialog> {
                       style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      'by ${widget.thumbnail.authorName}',
-                      style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6), fontSize: 14),
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.pop(context); // Close dialog
+                        Navigator.push(context, MaterialPageRoute(builder: (_) => PublicProfilePage(userId: widget.thumbnail.userId)));
+                      },
+                      child: Text(
+                        'by ${widget.thumbnail.authorName}',
+                        style: TextStyle(color: theme.colorScheme.primary, fontSize: 14, decoration: TextDecoration.underline),
+                      ),
                     ),
                     const Divider(height: 32),
                     
@@ -89,18 +99,70 @@ class _JournalViewDialogState extends State<JournalViewDialog> {
   Widget _buildHeader() {
     return Stack(
       children: [
-        Container(
-          height: 200,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: Theme.of(context).scaffoldBackgroundColor,
-            image: widget.thumbnail.thumbnailUrl.isNotEmpty
-                ? DecorationImage(image: NetworkImage(widget.thumbnail.thumbnailUrl), fit: BoxFit.cover)
+        GestureDetector(
+          onTap: () {
+            final displayUrl = widget.thumbnail.thumbnailUrl.isNotEmpty 
+                ? widget.thumbnail.thumbnailUrl 
+                : widget.thumbnail.lowResThumbnailUrl;
+            if (displayUrl.isNotEmpty) {
+              showDialog(
+                context: context,
+                builder: (context) => Dialog(
+                  backgroundColor: Colors.transparent,
+                  insetPadding: EdgeInsets.zero,
+                  child: Stack(
+                    children: [
+                      InteractiveViewer(
+                        child: CachedNetworkImage(
+                          imageUrl: displayUrl,
+                          fit: BoxFit.contain,
+                          width: double.infinity,
+                          height: double.infinity,
+                        ),
+                      ),
+                      Positioned(
+                        top: 16,
+                        right: 16,
+                        child: IconButton(
+                          icon: const Icon(Icons.close, color: Colors.white, size: 30),
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+          },
+          child: Container(
+            height: 200,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: Theme.of(context).scaffoldBackgroundColor,
+              image: (widget.thumbnail.lowResThumbnailUrl.isNotEmpty || widget.thumbnail.thumbnailUrl.isNotEmpty)
+                  ? DecorationImage(
+                      image: CachedNetworkImageProvider(
+                        widget.thumbnail.lowResThumbnailUrl.isNotEmpty 
+                            ? widget.thumbnail.lowResThumbnailUrl 
+                            : widget.thumbnail.thumbnailUrl
+                      ), 
+                      fit: BoxFit.cover
+                    )
+                  : null,
+            ),
+            child: (widget.thumbnail.lowResThumbnailUrl.isEmpty && widget.thumbnail.thumbnailUrl.isEmpty)
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.menu_book, size: 64, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3)),
+                        const SizedBox(height: 8),
+                        Text('No Thumbnail', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4))),
+                      ],
+                    ),
+                  )
                 : null,
           ),
-          child: widget.thumbnail.thumbnailUrl.isEmpty
-              ? Center(child: Icon(Icons.menu_book, size: 64, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2)))
-              : null,
         ),
         Positioned(
           top: 8,
@@ -133,15 +195,19 @@ class _JournalViewDialogState extends State<JournalViewDialog> {
         children: [
           _interactionItem(
             _isLiked ? Icons.favorite : Icons.favorite_border,
-            widget.thumbnail.likesCount.toString(),
+            _likesCount.toString(),
             _isLiked ? Colors.red : theme.colorScheme.onSurface.withOpacity(0.6),
             () {
-              setState(() => _isLiked = !_isLiked);
-              if (_isLiked) {
-                _showcaseController.likeJournal(widget.thumbnail.id);
-              } else {
-                _showcaseController.unlikeJournal(widget.thumbnail.id);
-              }
+              setState(() {
+                _isLiked = !_isLiked;
+                if (_isLiked) {
+                  _likesCount++;
+                  _showcaseController.likeJournal(widget.thumbnail.id);
+                } else {
+                  _likesCount--;
+                  _showcaseController.unlikeJournal(widget.thumbnail.id);
+                }
+              });
             },
           ),
           const SizedBox(width: 20),
@@ -218,7 +284,7 @@ class _JournalViewDialogState extends State<JournalViewDialog> {
   Widget _buildCommentInput() {
     final theme = Theme.of(context);
     return Container(
-      padding: EdgeInsets.fromLTRB(16, 8, 16, 8 + MediaQuery.of(context).viewInsets.bottom),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       decoration: BoxDecoration(
         color: theme.cardColor,
         border: Border(top: BorderSide(color: theme.colorScheme.onSurface.withOpacity(0.1))),
@@ -228,6 +294,9 @@ class _JournalViewDialogState extends State<JournalViewDialog> {
           Expanded(
             child: TextField(
               controller: _commentController,
+              minLines: 1,
+              maxLines: 5,
+              keyboardType: TextInputType.multiline,
               style: TextStyle(color: theme.colorScheme.onSurface),
               decoration: InputDecoration(
                 hintText: 'Add a comment...',

@@ -6,7 +6,6 @@ import '../../controllers/journal_controller.dart';
 import '../../models/event_model.dart';
 import '../../models/journal_model.dart';
 import 'widgets/event_dialog.dart';
-import '../journal/journal_list_page.dart';
 import '../journal/journal_detail_page.dart';
 import '../dashboard/widgets/interactive_task_item.dart';
 
@@ -77,32 +76,6 @@ class _CalendarPageState extends State<CalendarPage> {
       } else {
         await _calendarController.updateEvent(eventToEdit.id, title, _selectedDay!, reminderTime: reminderTime);
       }
-    }
-  }
-
-  void _deleteEvent(Event event) async {
-    final theme = Theme.of(context);
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: theme.cardColor,
-        title: Text('Delete Event?', style: TextStyle(color: theme.colorScheme.onSurface)),
-        content: Text('This action cannot be undone.', style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.7))),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text('Cancel', style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.5))),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete', style: TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
-    );
-
-    if (confirm == true) {
-      await _calendarController.deleteEvent(event.id);
     }
   }
 
@@ -198,10 +171,18 @@ class _CalendarPageState extends State<CalendarPage> {
   Widget _buildTaskCard(Event event, ThemeData theme) {
     final isOverdue = event.date.isBefore(DateTime.now()) && !isSameDay(event.date, DateTime.now());
     
-    return Container(
-      width: 140,
-      margin: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 4.0),
-      padding: const EdgeInsets.all(12.0),
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _selectedDay = event.date;
+          _focusedDay = event.date;
+        });
+        _loadJournalForDay(event.date);
+      },
+      child: Container(
+        width: 140,
+        margin: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 4.0),
+        padding: const EdgeInsets.all(12.0),
       decoration: BoxDecoration(
         color: theme.cardColor,
         borderRadius: BorderRadius.circular(12),
@@ -253,7 +234,7 @@ class _CalendarPageState extends State<CalendarPage> {
           ),
         ],
       ),
-    );
+    ));
   }
 
   @override
@@ -266,9 +247,15 @@ class _CalendarPageState extends State<CalendarPage> {
       appBar: AppBar(
         title: const Text('CALENDAR'),
       ),
-      body: Column(
-        children: [
-          TableCalendar<Event>(
+      body: RefreshIndicator(
+        onRefresh: () async {
+          setState(() {});
+          await Future.delayed(const Duration(milliseconds: 500));
+        },
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: TableCalendar<Event>(
             firstDay: DateTime.utc(2020, 10, 16),
             lastDay: DateTime.utc(2030, 3, 14),
             focusedDay: _focusedDay,
@@ -325,15 +312,19 @@ class _CalendarPageState extends State<CalendarPage> {
               _focusedDay = focusedDay;
             },
           ),
-          
-          _buildUpcomingTasksStrip(theme),
-
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-            child: Divider(color: theme.colorScheme.onSurface.withOpacity(0.1)),
+        ),
+        
+        SliverToBoxAdapter(
+            child: _buildUpcomingTasksStrip(theme),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              child: Divider(color: theme.colorScheme.onSurface.withOpacity(0.1)),
+            ),
           ),
           
-          Expanded(
+          SliverFillRemaining(
             child: selectedEvents.isEmpty && _selectedJournal == null
                 ? Center(
                     child: Text(
@@ -367,6 +358,19 @@ class _CalendarPageState extends State<CalendarPage> {
                               return InteractiveTaskItem(
                                 event: event,
                                 controller: _calendarController,
+                                onCompleted: () {
+                                  setState(() {
+                                    final index = _allEvents.indexWhere((e) => e.id == event.id);
+                                    if (index >= 0) {
+                                      _allEvents[index] = _allEvents[index].copyWith(isCompleted: true);
+                                    }
+                                  });
+                                },
+                                onDeleted: () {
+                                  setState(() {
+                                    _allEvents.removeWhere((e) => e.id == event.id);
+                                  });
+                                },
                               );
                             },
                           ),
@@ -429,6 +433,7 @@ class _CalendarPageState extends State<CalendarPage> {
           ),
         ],
       ),
+    ),
       floatingActionButton: FloatingActionButton(
         onPressed: _showCreateOptions,
         child: const Icon(Icons.add),
@@ -454,20 +459,6 @@ class _CalendarPageState extends State<CalendarPage> {
               onTap: () {
                 Navigator.pop(context);
                 _showEventDialog();
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.menu_book_outlined, color: theme.colorScheme.secondary),
-              title: Text('Create Journal', style: TextStyle(color: theme.colorScheme.onSurface)),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => JournalListPage(
-                      initialDate: _selectedDay ?? DateTime.now(),
-                    ),
-                  ),
-                );
               },
             ),
             const SizedBox(height: 8),
